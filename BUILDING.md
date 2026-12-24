@@ -81,7 +81,7 @@ To build the launcher: `launcher\electron\build_service.bat` (the builder servic
 portable `007Remastered.exe` (an output folder outside the repository: electron-builder fails on one under `out\`
 while its files are in use).
 
-On Linux: `bash launcher/electron/build_service.sh`, then in `launcher/electron` `npm install` and `npm start`, or
+On Linux (Fedora also needs `sudo dnf install libstdc++-static`): `bash launcher/electron/build_service.sh`, then in `launcher/electron` `npm install` and `npm start`, or
 `npm run dist:linux` for `out/launcher-electron/007Remastered-x86_64.AppImage`. The Linux launcher builds with the
 system's clang, CMake and Ninja when they are new enough (else it downloads LLVM's, CMake's and Ninja's Linux
 releases, pinned in each game's `launcher/toolchain.json`'s `linux` section) and names the packages to install when the system

@@ -17,8 +17,10 @@ packages=()
 for word in "${words[@]:3}"; do [[ $word == -* ]] || packages+=("$word"); done  # after "sudo <manager> install"
 [ ${#packages[@]} -gt 10 ] || { echo "packages: the $manager list was not found in builder.cpp" >&2; exit 1; }
 echo "$PRETTY_NAME: ${packages[*]}"
-case $manager in  # (ca-certificates: a player's system has them, a container may not)
+# (ca-certificates: a player's system has them, a container may not. libstdc++-static: for building the launcher itself,
+# which players do not; Debian's and Arch's compilers bring that library along)
+case $manager in
     apt) apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates "${packages[@]}" ;;
-    dnf) dnf install -y --setopt=install_weak_deps=False "${packages[@]}" ;;
+    dnf) dnf install -y --setopt=install_weak_deps=False libstdc++-static "${packages[@]}" ;;
     pacman) pacman -Syu --needed --noconfirm "${packages[@]}" ;;
 esac
