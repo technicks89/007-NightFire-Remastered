@@ -1,7 +1,7 @@
 @echo off
 setlocal
-rem Builds NightFireLauncherService.exe (and AgentUnderFireLauncherService.exe, below) (sdk/launcher's builder driven over stdin/stdout, launcher\game.json's game)
-rem into out\launcher-svc, where `npm start` and `npm run dist` take it. Needs what build.bat needs.
+rem Builds each game's launcher service (<short>LauncherService.exe: sdk\launcher's builder driven over stdin/stdout,
+rem with that game's games\<folder>\launcher\game.json) into out\launcher-svc*, where npm takes them.
 cd /d "%~dp0\..\.."
 set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
 for /f "usebackq tokens=*" %%i in (`"%VSWHERE%" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSDIR=%%i"
@@ -12,25 +12,14 @@ if not defined VSDIR (
 call "%VSDIR%\Common7\Tools\VsDevCmd.bat" -arch=amd64 -host_arch=amd64 >nul
 set "VSCMAKE=%VSDIR%\Common7\IDE\CommonExtensions\Microsoft\CMake"
 set "PATH=%VSCMAKE%\CMake\bin;%VSCMAKE%\Ninja;%VSDIR%\VC\Tools\Llvm\x64\bin;%ProgramFiles%\LLVM\bin;%PATH%"
-cmake -S sdk\launcher -B out\launcher-svc -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DLAUNCHER_GAME="%CD%\launcher" || exit /b 1
-cmake --build out\launcher-svc --target launcher_service || exit /b 1
-echo BUILD OK: out\launcher-svc\NightFireLauncherService.exe
-rem Everything or Nothing's service into out\launcher-svc-eon: this repository's launcher core with that game's
-rem launcher\game.json. EON_REPO names its repository's folder
-if not defined EON_REPO (
-    echo EON_REPO is not set: the launcher is made without Everything or Nothing's service.
-    goto auf
-)
-cmake -S sdk\launcher -B out\launcher-svc-eon -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DLAUNCHER_GAME="%EON_REPO%\launcher" || exit /b 1
-cmake --build out\launcher-svc-eon --target launcher_service || exit /b 1
-echo BUILD OK: out\launcher-svc-eon\EoNLauncherService.exe
-:auf
-rem Agent Under Fire's service (its own launcher core, the AUF repository's sdk\launcher and launcher\game.json) into
-rem out\launcher-svc-auf: AUF_REPO names that repository's folder
-if not defined AUF_REPO (
-    echo AUF_REPO is not set: the launcher is made without Agent Under Fire's service.
-    exit /b 0
-)
-cmake -S "%AUF_REPO%\sdk\launcher" -B out\launcher-svc-auf -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DLAUNCHER_GAME="%AUF_REPO%\launcher" || exit /b 1
-cmake --build out\launcher-svc-auf --target launcher_service || exit /b 1
-echo BUILD OK: out\launcher-svc-auf\AgentUnderFireLauncherService.exe
+call :service launcher-svc nightfire || exit /b 1
+call :service launcher-svc-auf agentunderfire || exit /b 1
+call :service launcher-svc-eon everything-or-nothing || exit /b 1
+exit /b 0
+
+rem out folder, game folder
+:service
+cmake -S sdk\launcher -B out\%1 -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DLAUNCHER_GAME="%CD%\games\%2\launcher" || exit /b 1
+cmake --build out\%1 --target launcher_service || exit /b 1
+echo BUILD OK: out\%1
+exit /b 0

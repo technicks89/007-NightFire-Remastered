@@ -30,20 +30,19 @@ if (PORTABLE) {
         app.setPath('userData', PORTABLE_DIR);
     } catch { PORTABLE = false; }
 }
-// the games this launcher installs, each by its own service (sdk/launcher/service.cpp built with that game's
-// launcher/game.json) in its own work folder beside the launcher. Agent Under Fire's service is built from that
-// game's repository (build_service.bat, AUF_REPO), Everything or Nothing's from its own (EON_REPO).
+// the games this launcher installs, each by its own service (sdk/launcher/service.cpp built with that game's folder's
+// launcher/game.json) in its own work folder beside the launcher (build_service.sh, build_service.bat).
 const SVC_DIR = (name, dir) => app.isPackaged ? path.join(process.resourcesPath, name + EXE)
                                               : path.resolve(__dirname, '../../out', dir, name + EXE);
 const GAMES = {
-    nightfire: { root: 'NightFire', service: SVC_DIR('NightFireLauncherService', 'launcher-svc'), exe: 'Nightfire', source: 'source',
-                 exes: ['Nightfire', 'NightfireDriving'], collect: true, android: true, short: 'NightFire' },
-    auf: { root: 'AgentUnderFire', service: SVC_DIR('AgentUnderFireLauncherService', 'launcher-svc-auf'), exe: 'AgentUnderFire', source: 'source-auf',
+    nightfire: { root: 'NightFire', service: SVC_DIR('NightFireLauncherService', 'launcher-svc'), exe: 'Nightfire',
+                 exes: ['Nightfire', 'NightfireDriving'], collect: true, android: true, short: 'NightFire', folder: 'games/nightfire' },
+    auf: { root: 'AgentUnderFire', service: SVC_DIR('AgentUnderFireLauncherService', 'launcher-svc-auf'), exe: 'AgentUnderFire',
            exes: ['AgentUnderFire', 'AgentUnderFireBond', 'AgentUnderFireBondFre', 'AgentUnderFireBondGer', 'AgentUnderFireDriving'],
-           collect: false, android: true, short: 'AgentUnderFire' },
+           collect: false, android: true, short: 'AgentUnderFire', folder: 'games/agentunderfire' },
     // no Android package and no cheats: that game's code has neither yet
-    eon: { root: 'EverythingOrNothing', service: SVC_DIR('EoNLauncherService', 'launcher-svc-eon'), exe: 'EoN', source: 'source-eon',
-           exes: ['EoN', 'EoNDriving'], collect: false, android: false, short: 'EoN' },
+    eon: { root: 'EverythingOrNothing', service: SVC_DIR('EoNLauncherService', 'launcher-svc-eon'), exe: 'EoN',
+           exes: ['EoN', 'EoNDriving'], collect: false, android: false, short: 'EoN', folder: 'games/everything-or-nothing' },
 };
 for (const [id, g] of Object.entries(GAMES)) Object.assign(g, { id, dir: path.join(LAUNCHER_DIR, g.root), svc: null, state: null });
 let active = 'nightfire';  // the game tab the window shows: the settings and texture calls are about it
@@ -59,11 +58,10 @@ function send(channel, data) {
     if (win && !win.isDestroyed()) win.webContents.send(channel, data);
 }
 
-// the game's source the launcher carries (git bundles of the game and its runtime, source_bundles.js): installs need
-// no download of it. A folder each: NightFire's and Agent Under Fire's come from one repository, so share a name
-function bundlesDir(g) {
-    return app.isPackaged ? path.join(process.resourcesPath, g.source)
-                          : path.resolve(__dirname, '../../out', g.source.replace('source', 'source-bundles'));
+// the games' source the launcher carries (a git bundle of the repository, source_bundles.js): installs need no
+// download of it
+function bundlesDir() {
+    return app.isPackaged ? path.join(process.resourcesPath, 'source') : path.resolve(__dirname, '../../out/source-bundles');
 }
 
 function startService(g) {
@@ -74,7 +72,7 @@ function startService(g) {
         return;
     }
     fs.mkdirSync(g.dir, { recursive: true });
-    const bundles = bundlesDir(g);
+    const bundles = bundlesDir();
     const svc = g.svc = spawn(g.service, ['--games', LAUNCHER_DIR, '--root', g.dir],
                 { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, NF_SOURCE_BUNDLES: bundles } });
     readline.createInterface({ input: svc.stdout }).on('line', line => {
@@ -281,8 +279,8 @@ ipcMain.handle('android:run', async (_, options = {}) => {
     if (!nf.android) return { ok: false, message: 'This game has no Android package yet.' };
     if (android || (state && state.busy)) return { ok: false, message: 'Another job is running.' };
     let repo = path.join(nf.dir, 'source');
-    const bundles = bundlesDir(nf);
-    if (!fs.existsSync(path.join(repo, 'sdk/scripts/android/package.sh')))
+    const bundles = bundlesDir();
+    if (!['sdk/scripts/android/package.sh', nf.folder + '/CMakeLists.txt'].every(f => fs.existsSync(path.join(repo, f))))
         repo = fs.existsSync(path.join(bundles, '007-NightFire-Remastered.bundle')) ? '' : null;
     if (!state || !state.built || repo === null)
         return { ok: false, message: 'Install the game on the Mission page first. If the source was removed, rebuild it.' };
@@ -294,7 +292,7 @@ ipcMain.handle('android:run', async (_, options = {}) => {
     if (android || (nf.state && nf.state.busy)) return { ok: false, message: 'Another job is running.' };  // (its state now, not the one before)
     const args = [repo, path.join(playDir(nf), 'assets'), output.filePath,
         options.textures === true ? path.join(playDir(nf), 'mods', 'textures') : '',
-        options.abi === 'x86_64' ? 'x86_64' : 'arm64-v8a', repo ? '' : bundles, nf.short];
+        options.abi === 'x86_64' ? 'x86_64' : 'arm64-v8a', repo ? '' : bundles, nf.short, nf.folder];
     const child = spawn(WINDOWS ? 'wsl.exe' : 'bash', WINDOWS
         ? ['--exec', 'bash', '-s', '--', ...args] : ['-s', '--', ...args],
         { windowsHide: true, detached: !WINDOWS, stdio: ['pipe', 'pipe', 'pipe'] });

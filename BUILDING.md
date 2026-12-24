@@ -2,6 +2,18 @@
 
 For developers. Players: use the launcher, which does all of this for you.
 
+## What is where
+
+| Folder | What it is |
+|---|---|
+| `games/nightfire`, `games/agentunderfire`, `games/everything-or-nothing` | Each game: its code, its recompiler configs, `build.bat`, and its notes |
+| `sdk` | The recompiler and the runtime the games share. A change here changes all three |
+| `launcher/electron` | The launcher; the part that installs a game is `sdk/launcher` |
+| `android` | The Android app |
+
+A game is built inside its own folder, and its disc files go in that folder's `assets` (ignored by git). The steps
+below are NightFire's; the other two games work the same way from theirs.
+
 ## The game
 
 **You need:** Windows 10 or 11 (64 bit), [Git](https://git-scm.com/download/win), Visual Studio 2022 (Community is
@@ -9,10 +21,10 @@ fine) with **Desktop development with C++** (`build.bat` offers to add the Clang
 and your own copy of the game (PAL or USA: the disc's files or its `.iso`). For the Vulkan renderer, a GPU with
 Vulkan 1.3; for ray tracing, one with ray queries (RTX-class).
 
-1. Clone this repository with its runtime:
+1. Clone this repository and go to the game:
    ```
-   git clone --recurse-submodules https://github.com/technicks89/007-NightFire-Remastered.git
-   cd nightfire-recomp
+   git clone https://github.com/technicks89/007-NightFire-Remastered.git
+   cd 007-NightFire-Remastered\games\nightfire
    ```
 2. Put your game files in `assets`: `assets\default.xbe` with `Driving.xbe` and the game's folders beside it, or your
    disc's `.iso`.
@@ -28,7 +40,7 @@ sudo apt install git curl clang lld cmake ninja-build pkg-config libx11-dev libx
   libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev wayland-protocols libegl1-mesa-dev \
   libdecor-0-dev libasound2-dev libpulse-dev libpipewire-0.3-dev libudev-dev libdbus-1-dev libvulkan1
 ```
-and a GPU with a Vulkan 1.3 driver (Mesa's RADV or ANV, or NVIDIA's). Then, with your game files in `assets/` as above:
+and a GPU with a Vulkan 1.3 driver (Mesa's RADV or ANV, or NVIDIA's). Then, in the game's folder, with your game files in its `assets/` as above:
 ```
 cmake --preset release
 cmake --build out/build/release
@@ -42,18 +54,18 @@ The build compiles the recompiler for Linux and recompiles both xbes with it; th
 Sideloaded only. The app (`android/`, an APK with no game code or files) is a launcher and player; the game comes as a
 **game package** built on your PC from your own disc and copied to the phone, where the app imports it (a `.zip` or a
 folder) into its private storage. Never share the package: it is your game. The same app plays Agent Under Fire: its
-package (built the same way from its repository, `libAgentUnderFire*.so`) is kept beside NightFire's, a folder a game
+package (built the same way from its folder, `libAgentUnderFire*.so`) is kept beside NightFire's, a folder a game
 (the package's `short`), and the app's the game tabs at the top pick the one shown.
 
 **The package**: the Windows and Linux launchers have an **Android** page. Install the desktop game first (NightFire or Agent Under Fire; a game installed from its prebuilt Windows package is checked out from the launcher's source bundles in WSL), then choose **Build Android package** and a ZIP destination; optionally include your HD textures. Windows runs the builder in WSL. Install the following requirements inside Linux/WSL (the launcher also checks the default `~/Android/Sdk`):
 
 For manual packaging (Linux or WSL): the Android NDK r27 or newer,
-clang, CMake 3.25+, Ninja, git, python3 and zip; with your game in `assets/` as above:
+clang, CMake 3.25+, Ninja, git, python3 and zip; with your game in `assets/` as above, from the top of the repository:
 ```
 export ANDROID_HOME=/opt/android        # with ndk/<version> inside, or ANDROID_NDK_HOME=<the NDK>
-bash sdk/scripts/android/package.sh -r .                  # arm64-v8a (phones); -a x86_64 for the emulator
+bash sdk/scripts/android/package.sh -r games/nightfire                  # arm64-v8a (phones); -a x86_64 for the emulator
 ```
-It builds `xbe_recomp` and `fsr2_shaders` for this machine (`out/build/android-host`), the game for Android
+It builds `xbe_recomp` and `fsr2_shaders` for this machine (`out/build/android-host` in the game's folder), the game for Android
 (`out/build/android-arm64-v8a`: `libNightfire.so`, `libNightfireDriving.so`), DXC for Android once (about 20 minutes,
 kept in `~/.cache/xbe-android/dxc`, `sdk/scripts/android/build_dxc.sh`), and zips them with `assets/` and a
 `package.json` into `out/NightFire-android-package.zip`.
@@ -72,9 +84,10 @@ while its files are in use).
 On Linux: `bash launcher/electron/build_service.sh`, then in `launcher/electron` `npm install` and `npm start`, or
 `npm run dist:linux` for `out/launcher-electron/007Remastered-x86_64.AppImage`. The Linux launcher builds with the
 system's clang, CMake and Ninja when they are new enough (else it downloads LLVM's, CMake's and Ninja's Linux
-releases, pinned in `launcher/toolchain.json`'s `linux` section) and names the packages to install when the system
+releases, pinned in each game's `launcher/toolchain.json`'s `linux` section) and names the packages to install when the system
 lacks git, the C++ library or the window's and sound's development files. Put the AppImage and your `.iso` in one
 folder; it works under `NightFire/` beside them.
 
-The launcher builds the repository named in `launcher/game.json`. While the repository is private, the launcher
+The launcher builds the repository and folder named in each game's `launcher/game.json`, from its `main` branch (a
+release launcher: from its own tag). A launcher you build carries the source as last committed. While the repository is private, the launcher
 cannot download it: build from source as above.

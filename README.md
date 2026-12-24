@@ -150,7 +150,7 @@ European (PAL) disc; the US disc is not supported in the launcher yet.
 
 ![The 007 Remastered launcher](docs/images/launcher.png)
 
-The **007 Remastered launcher** sets up both games, each on its own tab (Agent Under Fire on Windows):
+The **007 Remastered launcher** sets up all three games, each on its own tab:
 - **Mission:** choose your disc image and press **Install**: the launcher builds the game on your PC from your own
   disc. Then **Play**, and **Update** when a new version is out. Nothing is installed in Windows.
 - **Settings:** every option, also outside the game.
@@ -175,7 +175,8 @@ The **007 Remastered launcher** sets up both games, each on its own tab (Agent U
   Windows or Linux launcher's **Android** page choose **Build Android package**, copy the zip to the phone and import
   it in the app. Each game's package is kept apart; the game tabs at the top pick the one to play.
 
-**Portable:** new installs keep everything beside the launcher: `NightFire/`, `AgentUnderFire/`, and the launcher's own
+**Portable:** new installs keep everything beside the launcher: `NightFire/`, `AgentUnderFire/`,
+`EverythingOrNothing/`, and the launcher's own
 `.launcher/` data. Paths in each game's `launcher.json` are relative, so the whole folder can be moved or copied to
 another PC. An existing install can switch from Settings with **Make portable**.
 
@@ -185,10 +186,11 @@ Building it yourself instead: see [BUILDING.md](BUILDING.md).
 
 - **The original PC ports,** [hk21x/nightfire-recomp](https://github.com/hk21x/nightfire-recomp) and
   [hk21x/007-agentunderfire-recomp](https://github.com/hk21x/007-agentunderfire-recomp) by Harry, which this project
-  started from.
+  started from, and [hk21x/007eon-recomp](https://github.com/hk21x/007eon-recomp), also by Harry, for Everything or
+  Nothing.
 - **The recompiler,** [TGP482/XboxXBE-Recomp](https://github.com/TGP482/XboxXBE-Recomp) by TGP482.
 
 ## License
 
-MIT: see [LICENSE](LICENSE). 007: NightFire and 007: Agent Under Fire are the property of their owners; this project
+MIT: see [LICENSE](LICENSE). 007: NightFire, 007: Agent Under Fire and 007: Everything or Nothing are the property of their owners; this project
 contains none of the games' code or files.
