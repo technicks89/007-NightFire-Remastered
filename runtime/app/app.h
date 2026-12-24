@@ -257,6 +257,7 @@ void BloodHurt(float x0, float y0, float x1, float y1, float amount);
 // under a third the view's edges go red and pulse, faster the lower it is (drawn over the picture, every renderer)
 void SetHealth(float fraction);
 void DrawCrosshair();  // the custom crosshair, if one is set (app/crosshair.cpp)
+void HideCrosshair(bool hide);  // a game's hook: not drawn while the player aims down iron sights
 void DrawBlood();                               // inside the ImGui frame, from DrawHud
 void FeedPad();                   // controllers to the settings window's navigation, before each ImGui frame
 Mode Output();
