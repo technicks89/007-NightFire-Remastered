@@ -4,6 +4,7 @@
 //   launcher_cli <game.json> <root> game <iso|folder>  check a copy and link it into play/assets
 //   launcher_cli <game.json> <root> source             clone or update the source, put the xbe in it
 //   launcher_cli <game.json> <root> env                the build's environment
+//   launcher_cli <game.json> <root> check              whether this system has the packages a build needs
 //   launcher_cli <game.json> <root> latest [version]   the newest release, and whether a launcher of version is behind
 //   launcher_cli <game.json> <root> prebuilt <copy>    a prebuilt install from a zip beside root (test of BuildPackage)
 //   launcher_cli <game.json> <root> timing             the stage timing on two short stages, one that stops
@@ -120,7 +121,7 @@ int main(int argc, char** argv) {
         return 0;
     }
     Plan plan;
-    if (cmd == "plan" || cmd == "tool" || cmd == "env") {
+    if (cmd == "plan" || cmd == "tool" || cmd == "env" || cmd == "check") {
         if (!b.LoadToolchain(plan, error)) {
             std::fprintf(stderr, "plan: %s\n", error.c_str());
             return 1;
@@ -147,6 +148,11 @@ int main(int argc, char** argv) {
     if (cmd == "env") {
         for (const auto& [k, v] : b.BuildEnv(plan)) std::printf("%s=%s\n", k.c_str(), v.c_str());
         return 0;
+    }
+    if (cmd == "check") {  // the build packages the launcher looks for on this system
+        bool ok = b.CheckSystem(error);
+        std::printf("%s %s\n", ok ? "system ready" : "missing:", error.c_str());
+        return ok ? 0 : 1;
     }
     if (cmd == "game" && argc >= 5) {
         GameCheck c = CheckGame(game, argv[4]);

@@ -1,5 +1,7 @@
 # Linux checks: the headless harness and the whole runtime (SDL3 window and sound, Vulkan renderer, ImGui) around a
-# stub image (sdk/tests/linux), no game code or files needed; the launcher service and its Linux tools (sdk/launcher)
+# stub image (sdk/tests/linux), no game code or files needed; the launcher service and its Linux tools (sdk/launcher).
+# On the distributions players use, each in its own container (GitHub's Linux machines are Ubuntu), with the packages
+# the launcher asks for there (sdk/tests/linux/packages.sh).
 name: linux
 
 on:
@@ -11,21 +13,28 @@ on:
 
 jobs:
   build:
+    name: ${{ matrix.name }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, ubuntu-22.04]
-    runs-on: ${{ matrix.os }}
+        include:
+          - { name: Debian 12, image: 'debian:12' }  # the oldest supported (clang 14); the released launcher's
+          - { name: Debian 13, image: 'debian:13' }
+          - { name: Fedora, image: 'fedora:latest' }
+          - { name: Arch, image: 'archlinux:latest', rolling: true }
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    # Arch's packages change daily: a failure there is shown, and does not fail the workflow
+    continue-on-error: ${{ matrix.rolling == true }}
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
 
       - name: Packages
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends clang lld cmake ninja-build pkg-config libvulkan-dev \
-            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev \
-            libxkbcommon-dev libwayland-dev wayland-protocols libegl1-mesa-dev libdecor-0-dev libdrm-dev libgbm-dev \
-            libasound2-dev libpulse-dev libpipewire-0.3-dev libudev-dev libdbus-1-dev libibus-1.0-dev
+          bash sdk/tests/linux/packages.sh
           clang++ --version
           cmake --version
 
@@ -38,7 +47,8 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           cmake -S sdk/tests/linux -B "$RUNNER_TEMP/rt" -G Ninja -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++             -DCMAKE_C_FLAGS=-march=x86-64-v2 -DCMAKE_CXX_FLAGS=-march=x86-64-v2
+            -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
+            -DCMAKE_C_FLAGS=-march=x86-64-v2 -DCMAKE_CXX_FLAGS=-march=x86-64-v2
 
       - name: Build runtime check
         if: ${{ !cancelled() }}
@@ -47,20 +57,11 @@ jobs:
       - name: Result
         run: ls -la "$RUNNER_TEMP/rt"
 
-  # the launcher service and launcher_cli on Linux (sdk/launcher), around the game template's launcher folder: they
-  # build, the service answers, and launcher_cli fetches and unpacks the small Linux tools of toolchain.json (Ninja's
-  # zip, CMake's tar.gz) runnable
-  launcher:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Packages
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends clang lld cmake ninja-build
-
-      - name: Build
+      # the launcher service and launcher_cli (sdk/launcher), around the game template's launcher folder: they build, the
+      # service answers, the launcher finds every package it asks for, and launcher_cli fetches and unpacks the small
+      # Linux tools of toolchain.json (Ninja's zip, CMake's tar.gz) runnable
+      - name: Build the launcher service
+        if: ${{ !cancelled() }}
         run: |
           cmake -S sdk/launcher -B "$RUNNER_TEMP/launcher" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang \
             -DCMAKE_CXX_COMPILER=clang++ -DLAUNCHER_GAME="$PWD/sdk/templates/game/launcher"
@@ -73,6 +74,10 @@ jobs:
             --games "$RUNNER_TEMP/games" --root "$RUNNER_TEMP/games/Game" | tee "$RUNNER_TEMP/state.txt"
           grep -q '"os":"linux"' "$RUNNER_TEMP/state.txt"
           grep -q '"agreed":true' "$RUNNER_TEMP/state.txt"
+
+      - name: The launcher accepts this system
+        run: |
+          "$RUNNER_TEMP/launcher/launcher_cli" sdk/templates/game/launcher/game.json "$RUNNER_TEMP/lc" check
 
       - name: Linux tools fetched and unpacked
         run: |
