@@ -24,7 +24,7 @@
     "electron-builder": "^26.0.12"
   },
   "build": {
-    "appId": "io.github.hk21x.nightfire.launcher",
+    "appId": "io.github.technicks89.nightfire.launcher",
     "productName": "007 Remastered",
     "directories": {
       "output": "../../out/launcher-electron"

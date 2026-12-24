@@ -54,7 +54,7 @@ android {
     buildToolsVersion '35.0.0'
 
     defaultConfig {
-        applicationId 'io.github.papand7.nightfire'
+        applicationId 'io.github.technicks89.nightfire'
         minSdk 29
         targetSdk 35
         versionCode 10606

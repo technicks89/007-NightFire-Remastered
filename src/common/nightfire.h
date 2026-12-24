@@ -66,17 +66,6 @@ extern bool tight_movement;  // optional firmer on-foot movement, original by de
 bool TightMovement();       // effective host rule while networked
 void ThrowSpawned(uint32_t entry, uint32_t obj);  // after the round spawner 0x211F0 (src/game/throw.cpp)
 void ThrowFrame();                                // player 1's frame
-// the online list (src/game/online.cpp): the master server's servers, fetched in the background
-struct OnlineServer {
-    std::string address;  // dotted
-    uint32_t ip = 0;      // network order, for nf::NetJoin
-    uint16_t port = 0;
-    std::string name, map, mode, version;
-    int players = 0, max = 0;
-};
-void OnlineRefresh();
-std::vector<OnlineServer> OnlineServers();
-bool OnlineSearching();
 void TeleportTest();                              // NF_TELEPORT_AHEAD=m (diagnostic): player 1 moved that far ahead, once
 void CheatsFrame();                               // the launcher's cheats: god mode and infinite ammo (src/game/cheats.cpp)
 bool CollectingTextures();                        // NF_COLLECT_TEXTURES=1 or NF_COLLECT_MOVIES=1 (src/game/texture_collect.cpp)
