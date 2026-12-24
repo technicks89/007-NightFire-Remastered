@@ -387,7 +387,7 @@ game's folders.
 
 1. Clone the repository with its SDK:
    ```
-   git clone --recurse-submodules https://github.com/hk21x/007eon-recomp.git
+   git clone --recurse-submodules https://github.com/technicks89/007eon-recomp.git
    cd 007eon-recomp
    ```
    Cloned without `--recurse-submodules`? Run `git submodule update --init`.
