@@ -1,5 +1,5 @@
-// Netplay (LAN and online play), as NightFire's Netplay page: Host Game, its players, input delay and Publish Online;
-// the games found on this network and Join; the online list (the master server), Join Online and Refresh; a host's
+// Netplay (LAN and online play), as NightFire's Netplay page: Host Game, its players and input delay;
+// the games found on this network and Join; a host's
 // address from the settings' join_ip. Agent Under Fire's network play is the runtime's lockstep (core/netplay.h): every
 // copy runs the whole game and only the controllers travel, so hosting or joining restarts the game linked to the
 // others (every copy from the same boot); the players then pick Multiplayer together, each joining on their own
@@ -8,8 +8,6 @@
 #include "common/netplay_page.h"
 
 #include <algorithm>
-#include <chrono>
-#include <cstdio>
 #include <string>
 #include <vector>
 
@@ -19,8 +17,7 @@
 
 namespace auf::netplay_page {
 namespace {
-size_t g_lan = 0, g_online = 0;  // the game chosen in each list
-std::chrono::steady_clock::time_point g_fetched{};
+size_t g_lan = 0;  // the game chosen in the list
 
 Row Button(const char* label, const char* value, const char* help, std::function<void()> run) {
     Row r;
@@ -44,11 +41,6 @@ Row Choice(const char* label, std::vector<std::string> names, size_t cur, const 
 std::string HostLabel(const netplay::FoundHost& h) {
     return h.name + " - " + std::to_string(h.joined) + " of " + std::to_string(h.players) + " players";
 }
-std::string OnlineLabel(const netplay::OnlineServer& s) {
-    char t[160];
-    std::snprintf(t, sizeof t, "%s  %d/%d  %s", s.name.c_str(), s.players, s.max, s.mode.c_str());
-    return t;
-}
 }  // namespace
 
 std::vector<Row> Rows() {
@@ -63,11 +55,8 @@ std::vector<Row> Rows() {
                              [] { netplay::Restart("off"); }));
         return out;
     }
-    // the searches: this network's hosts (a broadcast a second while the page is read) and the online list
+    // the search: this network's hosts (a broadcast a second while the page is read)
     const std::vector<netplay::FoundHost> lan = netplay::FindHosts();
-    const auto now = std::chrono::steady_clock::now();
-    if (now - g_fetched > std::chrono::seconds(30)) g_fetched = now, netplay::OnlineRefresh();
-    const std::vector<netplay::OnlineServer> online = netplay::OnlineServers();
 
     out.push_back(Button("Host Game", "Start",
                          "Start a game others can join: the game restarts and waits for the players, then everyone picks Multiplayer together.",
@@ -91,13 +80,6 @@ std::vector<Row> Rows() {
                                  app::Save();
                              }));
     }
-    out.push_back(Choice("Publish Online", {"Off", "On"}, s.publish_server ? 1 : 0,
-                         "List the hosted game on the online list (the master server) while it waits for players. Your router must let "
-                         "the game's UDP port (27015) in.",
-                         [](size_t v) {
-                             app::Get().publish_server = v == 1;
-                             app::Save();
-                         }));
     {
         std::vector<std::string> names;
         for (const auto& h : lan) names.push_back(HostLabel(h));
@@ -110,23 +92,6 @@ std::vector<Row> Rows() {
         const auto& h = lan[g_lan];
         netplay::StopFindingHosts();
         netplay::Restart(h.address + ":" + std::to_string(h.port));
-    }));
-    {
-        std::vector<std::string> names;
-        for (const auto& o : online) names.push_back(OnlineLabel(o));
-        if (names.empty()) names.push_back(netplay::OnlineSearching() ? "Searching..." : "None listed");
-        out.push_back(Choice("Online", names, g_online, "The games on the online list (the master server): PC, players.",
-                             [](size_t v) { g_online = v; }));
-    }
-    out.push_back(Button("Join Online", "Join", "Join the online game chosen above (its UDP port must be open on its PC's router).", [online] {
-        if (g_online >= online.size()) return;
-        const auto& o = online[g_online];
-        netplay::StopFindingHosts();
-        netplay::Restart(o.address + ":" + std::to_string(o.port));
-    }));
-    out.push_back(Button("Refresh Online", "Refresh", "Fetch the online list again from the master server.", [] {
-        g_fetched = std::chrono::steady_clock::now();
-        netplay::OnlineRefresh();
     }));
     const std::string ip = s.join_ip;
     out.push_back(Button("Join Address", ip.empty() ? "-" : ip.c_str(),
