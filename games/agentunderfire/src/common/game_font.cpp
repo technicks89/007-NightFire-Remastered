@@ -184,6 +184,8 @@ namespace auf {
         static const char* const kLang[] = {"uk", "fre", "ger", "us"};
         for (const char* l : kLang)
             if (ReadFromViv(std::string("assets\\1p_") + l + ".viv", "maps\\frontend.xbc", xbc)) break;
+        // the US disc has its maps as files of their own
+        if (xbc.empty() && !ReadRange("assets\\maps\\frontend.xbc", 0, UINT32_MAX, xbc)) xbc.clear();
         if (xbc.empty()) {
             LOGR("auf: the game's menu fonts were not found on the disc: the menus keep the system's");
             return nullptr;

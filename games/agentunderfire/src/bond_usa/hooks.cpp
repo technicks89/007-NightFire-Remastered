@@ -2,6 +2,7 @@
 #define AUF_LANG_USA
 // Hooks for bond_eng.xbe, the game.
 #include "bond/addr.h"
+#include <cstdlib>
 #include <cstring>
 
 #include "common/auf.h"
@@ -68,3 +69,22 @@ void NoHitFlash(X86Context& ctx, uint8_t*) {
     kernel::W32(ctx.ebx + 0x30, 0);
 }
 
+
+// AUF_MISSION=n (0 to 11), a test switch: Start Mission (0x4A580, events 2 and 0x16; the PAL disc's 0x4AA40) starts mission n.
+X86_EXTERN_FUNC(__imp__sub_0004A580);
+X86_FUNC(sub_0004A580) {
+    static const int mission = [] {
+        const char* e = std::getenv("AUF_MISSION");
+        return e && *e ? std::atoi(e) : -1;
+    }();
+    const uint32_t event = kernel::R32(ctx.esp + 4);
+    if (mission >= 0 && mission < 12 && event && (kernel::R32(event) == 2 || kernel::R32(event) == 0x16)) {
+        kernel::G<uint32_t>(auf::kAddrMission) = uint32_t(mission);
+        // the driving missions relaunch into DRIVING.XBE only while [0x2A5628] is set (the launch data's byte +4)
+        const uint32_t flag = kernel::R32(0x2A5628);
+        const bool driving = mission == 1 || mission == 2 || mission == 6 || mission == 8;
+        if (driving && !flag) kernel::G<uint32_t>(0x2A5628) = 1;
+        LOGR("auf: AUF_MISSION starts mission %d (driving launch flag %u%s)", mission, flag, driving && !flag ? ", set" : "");
+    }
+    __imp__sub_0004A580(ctx, base);
+}
