@@ -23,11 +23,6 @@
 #include "core/log.h"
 #include "kernel/kernel.h"
 #include "xdk/hle.h"
-#if defined(_WIN32)
-#define NOMINMAX
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
-#endif
 
 namespace eon {
 extern bool skip_intro, modern_buttons, driving_60fps, hide_hud, slow_motion_blend, camera_follow;
@@ -81,15 +76,8 @@ struct Mode {
 };
 std::vector<Mode> Modes() {
     std::vector<Mode> list{{0, 0}};  // Desktop
-#if defined(_WIN32)
-    DEVMODEW dm{};
-    dm.dmSize = sizeof(dm);
-    for (DWORD i = 0; EnumDisplaySettingsW(nullptr, i, &dm); i++) {
-        Mode m{dm.dmPelsWidth, dm.dmPelsHeight};
-        if (dm.dmBitsPerPel >= 32 && dm.dmPelsHeight >= 480 && std::find(list.begin(), list.end(), m) == list.end())
-            list.push_back(m);
-    }
-    std::sort(list.begin() + 1, list.end(), [](const Mode& a, const Mode& b) { return a.w != b.w ? a.w > b.w : a.h > b.h; });
+#ifndef XBE_HEADLESS
+    for (const app::Mode& m : app::DisplayModes()) list.push_back({m.width, m.height});  // widest first
 #endif
     return list;
 }

@@ -1,4 +1,4 @@
-// The menus' pointer: in the menus the Windows arrow shows, the item under it takes the focus, and a click selects it.
+// The menus' pointer: in the menus the pointer shows, the item under it takes the focus, and a click selects it.
 //
 // The menus' engine (EA FEng) has a mouse path of its own that EoN leaves off (traced by a research agent): its manager
 // (the object 0x131610 runs on) has a byte at +2, cleared at its start (0x130B94) and set nowhere; set, each package's
@@ -35,11 +35,6 @@
 #include "kernel/memory.h"
 #include "xdk/hle.h"
 #include "common/release.h"
-#ifdef _WIN32
-#define NOMINMAX
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
-#endif
 
 namespace eon {
 int64_t NowMs();
@@ -73,21 +68,11 @@ bool PointerAt(float& x, float& y, bool& left) {
         left = b & 1;
         return ok;
     }
-#ifdef _WIN32
-    HWND hwnd = static_cast<HWND>(app::Window());
-    POINT c;
-    RECT r;
-    if (!input::UsingKeyboard() || GetForegroundWindow() != hwnd || !GetCursorPos(&c) || !ScreenToClient(hwnd, &c) ||
-        !GetClientRect(hwnd, &r) || r.right <= 0 || r.bottom <= 0)
-        return false;
-    float wide = std::max(1.0f, app::FrameAspect() / (16.0f / 9.0f));  // the 2D's 16:9 in the frame's middle
-    x = 640 * (0.5f + (float(c.x) / r.right - 0.5f) * wide);
-    y = 480 * float(c.y) / r.bottom;
+    // the pointer over the shown frame, the 2D's 16:9 in its middle (app::FramePoint)
+    if (!input::UsingKeyboard() || !input::GameFocused() || !app::FramePoint(x, y)) return false;
+    x *= 640, y *= 480;
     left = input::MouseButtons() & 1;
     return true;
-#else
-    return false;
-#endif
 }
 
 struct Place {

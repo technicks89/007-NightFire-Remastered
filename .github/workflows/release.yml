@@ -1,70 +1,25 @@
-# 007Remastered.exe (Electron, Windows) and the Linux launcher (Electron, an AppImage with the builder service) on
-# their machines; the macOS launcher (a .dmg) on macOS. They hold no game code: players build the game with them. A
-# push to main (or linux-port) that touches the launcher builds them (artifacts); a tag v* builds them and publishes
-# the release with the exe, the AppImage, the dmg, the APK and docs/releases/<tag>.md as its notes.
+# The launcher for Linux (Electron, an AppImage with the builder services) and the Android app. They hold no game code:
+# players build the games with them. A push to main that touches them builds both (artifacts); a tag v* also publishes
+# the release: the AppImage first, with docs/releases/<tag>.md as its notes, then the APK. A failure of the Android app
+# does not hold the Linux release back.
 name: Launcher
 
 on:
   push:
-    branches: [main, linux-port]
+    branches: [main]
     paths: ['launcher/**', 'games/*/launcher/**', 'sdk/**', '.github/workflows/release.yml']
     tags: ['v*']
   workflow_dispatch:
     inputs:
       tag:
-        description: "A release tag (v...) to attach the built launchers to (an existing release keeps its exe)"
+        description: "An existing tag (v...) to publish, or to attach the built launcher and app to"
         required: false
         default: ""
 
 permissions:
-  contents: write
-
-# games/nightfire/launcher/game.json's "short" and "title"
-env:
-  GAME_SHORT: NightFire
-  GAME_TITLE: "007: NightFire"
+  contents: read
 
 jobs:
-  launcher:
-    runs-on: windows-2022
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: Build the launcher services
-        shell: cmd
-        run: launcher\electron\build_service.bat
-
-      - name: Build 007Remastered.exe
-        working-directory: launcher/electron
-        run: |
-          npm ci
-          npm run dist
-          dir ..\..\out\launcher-electron\007Remastered.exe
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: 007Remastered-Windows
-          path: out/launcher-electron/007Remastered.exe
-
-      - name: Publish the release
-        if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag != '' && inputs.tag || github.ref_name }}
-        run: |
-          notes="docs/releases/${TAG}.md"
-          if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" "out/launcher-electron/007Remastered.exe" --clobber
-            exit 0
-          fi
-          gh release create "$TAG" "out/launcher-electron/007Remastered.exe" \
-            --title "$GAME_TITLE PC port ${TAG#v}" --notes-file "$notes"
-
   linux-launcher:
     runs-on: ubuntu-latest
     # built on Debian 12, not a newer system: a program needs at least the C library (glibc) it was built with
@@ -72,8 +27,6 @@ jobs:
     defaults:
       run:
         shell: bash
-    # on a tag, after the release exists (the Windows job makes it)
-    needs: launcher
     steps:
       # (before the checkout: without git it leaves no repository, which the source bundle is made from)
       - name: Packages
@@ -103,89 +56,40 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.GAME_SHORT }}Launcher-Linux
+          name: 007Remastered-Linux
           path: out/launcher-electron/007Remastered-x86_64.AppImage
 
-  # (apart: the container has no gh)
-  linux-release:
+  # (apart from the build: the container has no gh)
+  release:
     runs-on: ubuntu-latest
     needs: linux-launcher
     if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: ${{ env.GAME_SHORT }}Launcher-Linux
-
-      - name: Attach to the release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          TAG: ${{ inputs.tag != '' && inputs.tag || github.ref_name }}
-        run: gh release upload "$TAG" 007Remastered-x86_64.AppImage --clobber
-
-  mac-launcher:
-    runs-on: macos-15
-    # on a tag, after the release exists (the Windows job makes it)
-    needs: launcher
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag != '' && inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Packages
-        run: brew install ninja
-
-      - name: Build the launcher service
-        run: bash launcher/electron/build_service.sh
-
-      - uses: actions/setup-node@v4
+      - uses: actions/download-artifact@v4
         with:
-          node-version: 22
+          name: 007Remastered-Linux
+          path: out
 
-      - name: Build the app
-        working-directory: launcher/electron
+      - name: Publish the release
         run: |
-          # macOS wants a 512x512 icon at least: icon.png (256) scaled up
-          sips -z 512 512 ../icon.png --out ../icon-512.png
-          npm ci
-          npm run dist:mac-app
-          ls -la ../../out/launcher-electron ../../out/launcher-electron/mac-arm64
-
-      # no certificate: signed ad hoc. electron-builder changes Electron after it was signed and skips signing, which
-      # leaves the signature broken and macOS says the app is "damaged"; an ad hoc signature is valid (the first
-      # start still asks for a right-click Open)
-      - name: Sign ad hoc and make the disk image
-        run: |
-          OUT=out/launcher-electron
-          APP="$OUT/mac-arm64/007 Remastered.app"
-          codesign --force --deep --sign - "$APP"
-          codesign --verify --deep --strict --verbose=2 "$APP"
-          STAGE="$OUT/dmg-stage"
-          mkdir -p "$STAGE"
-          cp -R "$APP" "$STAGE/"
-          ln -s /Applications "$STAGE/Applications"
-          hdiutil create -volname "007 Remastered" -srcfolder "$STAGE" -ov -format UDZO "$OUT/007Remastered-macOS-arm64.dmg"
-          # the app inside the finished image: still validly signed, as a download will have it
-          hdiutil attach "$OUT/007Remastered-macOS-arm64.dmg" -mountpoint /tmp/nfdmg -nobrowse -quiet
-          codesign --verify --deep --strict --verbose=2 "/tmp/nfdmg/007 Remastered.app"
-          codesign -dv "/tmp/nfdmg/007 Remastered.app" 2>&1 | head -6
-          hdiutil detach /tmp/nfdmg -quiet
-          ls -la "$OUT"
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: 007Remastered-macOS
-          path: out/launcher-electron/007Remastered-*.dmg
-
-      - name: Attach to the release
-        if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag != '' && inputs.tag || github.ref_name }}
-        run: gh release upload "$TAG" out/launcher-electron/007Remastered-*.dmg --clobber
+          file=out/007Remastered-x86_64.AppImage
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "$file" --clobber
+            exit 0
+          fi
+          notes=(--generate-notes)
+          if [ -f "docs/releases/$TAG.md" ]; then notes=(--notes-file "docs/releases/$TAG.md"); fi
+          gh release create "$TAG" "$file" --verify-tag --title "007 Remastered ${TAG#v}" "${notes[@]}"
 
   android-app:
-    runs-on: ubuntu-24.04
-    # on a tag, after the release exists (the Windows job makes it)
-    needs: launcher
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -208,9 +112,19 @@ jobs:
           name: 007Remastered-Android
           path: android/app/build/outputs/apk/release/007Remastered-Android.apk
 
+  android-release:
+    runs-on: ubuntu-latest
+    needs: [release, android-app]
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: 007Remastered-Android
+
       - name: Attach to the release
-        if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           TAG: ${{ inputs.tag != '' && inputs.tag || github.ref_name }}
-        run: gh release upload "$TAG" android/app/build/outputs/apk/release/007Remastered-Android.apk --clobber
+        run: gh release upload "$TAG" 007Remastered-Android.apk --clobber

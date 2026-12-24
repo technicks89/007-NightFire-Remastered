@@ -244,11 +244,14 @@ Both European discs hold the same code; the USA disc is another build of the gam
 ## Getting started
 <sup>[(Back to top)](#table-of-contents)</sup>
 
+**On Linux, use the [007 Remastered launcher](../../README.md#the-launcher)**, which builds the game from your own disc. What
+follows is about the older Windows launcher, which is no longer built or tested.
+
 `EoNLauncher.exe` does everything for you: no Visual Studio, no Git, no command line, nothing installed in Windows and
 no admin rights needed. It builds the game's code on your own PC from your own disc: the game's code is never
 downloaded, only the program around it.
 
-1. Download `EoNLauncher.exe` from the [latest release](https://github.com/technicks89/007-NightFire-Remastered/releases/latest).
+1. Download `EoNLauncher.exe` from the [latest release](https://github.com/technicks89/007-Remastered/releases/latest).
 2. Put it in a folder of its own with a short path (for example `C:\Games\EoN`) and run it. Everything it makes goes in
    an `EoN` folder beside it. Windows may warn about an unrecognised app: choose **More info**, then **Run anyway**.
 3. **Your game:** choose your disc image or the folder with the disc's files. The launcher checks that it is a
@@ -318,12 +321,9 @@ log's <code>frames:</code> lines say how many were compiled.
 <details>
 <summary><b>Does it run on Linux or the Steam Deck?</b></summary>
 <br>
-Not supported, but reported working through Proton or Wine (on a ROG Ally X with Bazzite). If the game runs but shows
-nothing, or its log has <code>compile failed</code> lines, Wine's own shader compiler is rejecting the shaders: install
-Microsoft's into the game's prefix. In Desktop Mode, with the game closed, run <code>protontricks -l</code>, find the
-launcher's App ID (a line such as <code>Non-Steam shortcut: EoNLauncher (1234567890)</code>), then run
-<code>protontricks 1234567890 d3dcompiler_47</code> with that number and start the game again. If it then stops on a
-loading screen, rebuild it in the launcher.
+Yes: Linux is what releases are made for now (Arch, Debian and Fedora), as a native program, no Proton or Wine. Use the
+<a href="../../README.md#the-launcher">007 Remastered launcher</a>. The parts of this page about
+<code>EoNLauncher.exe</code> and Windows are from before that.
 </details>
 
 <details>
@@ -347,7 +347,7 @@ Delete the <code>hdd</code> folder beside <code>EoN.exe</code> (<code>EoN\play\h
 The first lines of the log in <code>logs\</code> list your settings, GPU and any <code>XBE_*</code> or
 <code>EON_*</code> environment variables (leftover ones from experiments change how the game runs). Please include that
 file, and <code>EoN\launcher.log</code> if the launcher's build failed, when you report a problem on the
-<a href="https://github.com/technicks89/007-NightFire-Remastered/issues">issue tracker</a> or the
+<a href="https://github.com/technicks89/007-Remastered/issues">issue tracker</a> or the
 <a href="https://discord.gg/PQjkKsdtc">Discord server</a>. After a network problem, press the launcher's button again:
 it carries on where it stopped.
 </details>
@@ -375,7 +375,7 @@ Progress is in [PROGRESS.md](PROGRESS.md), and technical findings in [FINDINGS.m
 
 Join the [Discord server](https://discord.gg/PQjkKsdtc) for help getting the game running, to report problems, and to
 talk about the port with other players. Bugs can also go on the
-[issue tracker](https://github.com/technicks89/007-NightFire-Remastered/issues).
+[issue tracker](https://github.com/technicks89/007-Remastered/issues).
 
 ## Building
 <sup>[(Back to top)](#table-of-contents)</sup>
@@ -387,8 +387,8 @@ game's folders.
 
 1. Clone the repository and go to the game:
    ```
-   git clone https://github.com/technicks89/007-NightFire-Remastered.git
-   cd 007-NightFire-Remastered\games\everything-or-nothing
+   git clone https://github.com/technicks89/007-Remastered.git
+   cd 007-Remastered\games\everything-or-nothing
    ```
 2. Put your game files in the `assets` folder: `assets\default.xbe` with `driving.xbe` and the game's folders beside
    it.

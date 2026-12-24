@@ -2,8 +2,9 @@
 #include <cctype>
 #include <cstdlib>
 #include <string>
+#include <vector>
 
-#ifdef _WIN32
+#ifndef XBE_HEADLESS  // the headless harness has no settings file (nor toml++)
 #include <toml++/toml.hpp>
 #endif
 
@@ -36,6 +37,8 @@ extern bool modern_buttons;           // src/common/buttons.cpp
 bool ButtonPictures(uint32_t header, uint32_t palette);  // GameInfo::texture_bound
 void TitleScreen(uint32_t header);                       // src/common/title_screen.cpp (default.xbe's)
 void MenuMouse(int port, input::Pad& p);                 // GameInfo::pad: the mouse in the menus
+bool MenuUp();                                           // GameInfo::menu_up (src/common/menu_mouse.cpp)
+void MenuCursor(int size, std::vector<uint32_t>& bgra, int& hot_x, int& hot_y);  // GameInfo::menu_cursor
 std::vector<achievements::Def> AchievementSet();         // src/common/achievement_set.cpp
 }
 
@@ -159,7 +162,7 @@ std::array<uint16_t, 2> DrivingKeys(int c) {
 
 std::array<uint16_t, 2> Keys(int c) { return eon::kDriving ? DrivingKeys(c) : ShooterKeys(c); }
 
-#ifdef _WIN32  // the settings file (the headless harness has none)
+#ifndef XBE_HEADLESS  // the settings file (the headless harness has none)
 // One settings file for both exes, each with its own keys: the runtime reads and writes [keys] as this exe's (only
 // what differs from its defaults); the driving exe's are kept as [driving_keys] instead, and each exe writes the
 // other's table back as it read it.
@@ -271,5 +274,7 @@ const app::GameInfo app::kGame = {
     .step_interpolation = [] { return eon::kDriving && eon::driving_60fps && eon::high_fps; },  // driving draws a frame a step
     .interp_sampled_targets_at_step = true,  // the driving floor's reflection pass (mirrored each step) and what samples it
     .vertex_read_back_late = true,  // the driving water's 128x128 target read as vertices: a finished copy, no wait each frame
+    .menu_up = eon::MenuUp,               // the menus: the pointer shown and free (src/common/menu_mouse.cpp)
+    .menu_cursor = eon::MenuCursor,       // its picture
     // optional, after these: .wheel (what a steering wheel's force feedback follows)
 };

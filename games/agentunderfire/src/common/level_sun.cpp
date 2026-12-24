@@ -1,5 +1,5 @@
 // The level's sun for the Vulkan renderer's ray tracing (gpu/rt.h). AUF's maps are maps\<name>.xbc in the 1p_*.viv and
-// mp_*.viv packs (EA BIGF: a big-endian directory of offset, size, name); a few name a q3map2 sun in their worldspawn,
+// mp_*.viv packs (EA BIGF: a big-endian directory of offset, size, name), on the US disc files of their own; a few name a q3map2 sun in their worldspawn,
 // "sun1" "R G B intensity degrees elevation" (0-255 colour; emstel_1, m6_1 ... m6_3). The game ignores it at run time
 // (its handler 0x9A530 does nothing). Reads of a pack are watched (kernel::SetReadObserver): the first read inside a
 // map's entry is that map loading; its worldspawn's sun is handed to the renderer, or none (the renderer then takes the
@@ -73,23 +73,35 @@ bool FindSun(const std::vector<uint8_t>& b, gpu::RtSun& sun) {
     return true;
 }
 
+// a map's bytes, at off in path, are being read: its sun to the renderer, once a map (g_lock held)
+void MapLoading(const std::string& name, const std::string& path, uint32_t off, uint32_t size) {
+    if (name == g_map) return;
+    g_map = name;
+    std::vector<uint8_t> b;
+    gpu::RtSun sun{};
+    const bool found = kernel::ReadGameFileRange(path, off, size, b) && FindSun(b, sun);
+    gpu::SetRtSun(found ? &sun : nullptr);
+    LOGR("auf: map %s loading: %s", g_map.c_str(), found ? "its sun for the ray tracing" : "no sun named");
+}
+
 void Watch(const std::string& path, uint64_t offset, uint32_t len) {
     if (path.size() < 4) return;
     std::string low(path.size(), ' ');
     std::transform(path.begin(), path.end(), low.begin(), [](char c) { return char(std::tolower(c)); });
-    if (low.compare(low.size() - 4, 4, ".viv")) return;
+    const std::string ext = low.substr(low.size() - 4);
+    if (ext == ".xbc") {  // the US disc's maps, files of their own
+        const size_t at = low.rfind("\\maps\\");
+        if (at == std::string::npos) return;
+        std::lock_guard lock(g_lock);
+        MapLoading(low.substr(at + 1), path, 0, UINT32_MAX);
+        return;
+    }
+    if (ext != ".viv") return;
     std::lock_guard lock(g_lock);
     for (const Entry& e : Directory(path)) {
         if (offset < e.off || offset >= uint64_t(e.off) + e.size) continue;
-        if (e.name.size() < 9 || e.name.compare(0, 5, "maps\\") || e.name.compare(e.name.size() - 4, 4, ".xbc") ||
-            e.name == g_map)
-            return;
-        g_map = e.name;
-        std::vector<uint8_t> b;
-        gpu::RtSun sun{};
-        const bool found = kernel::ReadGameFileRange(path, e.off, e.size, b) && FindSun(b, sun);
-        gpu::SetRtSun(found ? &sun : nullptr);
-        LOGR("auf: map %s loading: %s", g_map.c_str(), found ? "its sun for the ray tracing" : "no sun named");
+        if (e.name.size() < 9 || e.name.compare(0, 5, "maps\\") || e.name.compare(e.name.size() - 4, 4, ".xbc")) return;
+        MapLoading(e.name, path, e.off, e.size);
         return;
     }
     (void)len;

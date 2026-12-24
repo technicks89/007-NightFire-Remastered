@@ -26,10 +26,10 @@ if [ -z "$repo" ] && [ -n "$bundles" ]; then
     echo "Checking out the game's source in $repo"
     # (one from when the runtime was a clone inside it is made again)
     if [ -d "$repo/.git" ] && [ ! -e "$repo/sdk/.git" ]; then
-        git -C "$repo" fetch -q "$bundles/007-NightFire-Remastered.bundle" HEAD && git -C "$repo" -c advice.detachedHead=false checkout -q -f FETCH_HEAD
+        git -C "$repo" fetch -q "$bundles/007-Remastered.bundle" HEAD && git -C "$repo" -c advice.detachedHead=false checkout -q -f FETCH_HEAD
     else
         rm -rf "$repo" && mkdir -p "$(dirname "$repo")"
-        git -c advice.detachedHead=false clone -q "$bundles/007-NightFire-Remastered.bundle" "$repo"
+        git -c advice.detachedHead=false clone -q "$bundles/007-Remastered.bundle" "$repo"
     fi
     ln -sfn "$assets" "$repo/$folder/assets"
 fi
