@@ -238,7 +238,6 @@ void Load() {
     s.netplay = t["netplay"].value_or(s.netplay);
     s.netplay_players = std::clamp<uint32_t>(t["netplay_players"].value_or(s.netplay_players), 2, 4);
     s.netplay_delay = std::min<uint32_t>(t["netplay_delay"].value_or(s.netplay_delay), 30);
-    s.publish_server = t["publish_server"].value_or(s.publish_server);
     s.hurt_effects = t["hurt_effects"].value_or(s.hurt_effects);
     s.audio_3d = t["audio_3d"].value_or(s.audio_3d);
     s.crosshair_style = uint32_t(t["crosshair_style"].value_or(int64_t(s.crosshair_style)));
@@ -246,7 +245,6 @@ void Load() {
     s.crosshair_size = uint32_t(t["crosshair_size"].value_or(int64_t(s.crosshair_size)));
     s.crosshair_gap = uint32_t(t["crosshair_gap"].value_or(int64_t(s.crosshair_gap)));
     s.crosshair_thickness = uint32_t(t["crosshair_thickness"].value_or(int64_t(s.crosshair_thickness)));
-    s.master_url = t["master_url"].value_or(s.master_url);
     std::string aspect = t["aspect"].value_or(std::string(kAspects[s.aspect % kAspectCount]));
     for (uint32_t i = 0; i < kAspectCount; i++)
         if (aspect == kAspects[i]) s.aspect = i;
@@ -403,7 +401,6 @@ toml::table Table() {
                   {"netplay", s.netplay},
                   {"netplay_players", int64_t(s.netplay_players)},
                   {"netplay_delay", int64_t(s.netplay_delay)},
-                  {"publish_server", s.publish_server},
                   {"hurt_effects", s.hurt_effects},
                   {"audio_3d", s.audio_3d},
                   {"crosshair_style", int64_t(s.crosshair_style)},
@@ -411,7 +408,6 @@ toml::table Table() {
                   {"crosshair_size", int64_t(s.crosshair_size)},
                   {"crosshair_gap", int64_t(s.crosshair_gap)},
                   {"crosshair_thickness", int64_t(s.crosshair_thickness)},
-                  {"master_url", s.master_url},
                   {"aspect", kAspects[s.aspect % kAspectCount]},
                   {"keyboard", s.keyboard},
                   {"keyboard_alone", s.keyboard_alone},
