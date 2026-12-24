@@ -19,7 +19,7 @@
         "1f4db3b7d3f5102ec7a2351e521f545ef4972be6": "NTSC (USA)",
         "e0e44575d4df16c85d9d240d2d2a0b8d1c6e2bd1": "NTSC (USA), media check patched"
     },
-    "repo": "https://github.com/technicks89/007-NightFire-Remastered.git",
+    "repo": "https://github.com/technicks89/007-Remastered.git",
     "folder": "games/everything-or-nothing",
     "branch": "main",
     "packages": {
@@ -30,5 +30,5 @@
         "1f4db3b7d3f5102ec7a2351e521f545ef4972be6": "EoN-USA-package.zip",
         "e0e44575d4df16c85d9d240d2d2a0b8d1c6e2bd1": "EoN-USA-package.zip"
     },
-    "toolchain": "https://raw.githubusercontent.com/technicks89/007-NightFire-Remastered/main/games/everything-or-nothing/launcher/toolchain.json"
+    "toolchain": "https://raw.githubusercontent.com/technicks89/007-Remastered/main/games/everything-or-nothing/launcher/toolchain.json"
 }

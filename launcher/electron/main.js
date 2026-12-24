@@ -281,7 +281,7 @@ ipcMain.handle('android:run', async (_, options = {}) => {
     let repo = path.join(nf.dir, 'source');
     const bundles = bundlesDir();
     if (!['sdk/scripts/android/package.sh', nf.folder + '/CMakeLists.txt'].every(f => fs.existsSync(path.join(repo, f))))
-        repo = fs.existsSync(path.join(bundles, '007-NightFire-Remastered.bundle')) ? '' : null;
+        repo = fs.existsSync(path.join(bundles, '007-Remastered.bundle')) ? '' : null;
     if (!state || !state.built || repo === null)
         return { ok: false, message: 'Install the game on the Mission page first. If the source was removed, rebuild it.' };
     const output = await dialog.showSaveDialog(win, { title: 'Save Android game package',
@@ -341,7 +341,7 @@ ipcMain.handle('portable:make', () => {
 });
 
 // a newer launcher: the latest release on GitHub; null when this one is the newest or GitHub does not answer
-const RELEASES = 'https://github.com/technicks89/007-NightFire-Remastered/releases/latest';
+const RELEASES = 'https://github.com/technicks89/007-Remastered/releases/latest';
 function newer(a, b) {  // a > b, versions like 1.5.1 (a leading v and a -suffix ignored)
     const p = v => String(v).replace(/^v/, '').split('-')[0].split('.').map(n => parseInt(n, 10) || 0);
     const x = p(a), y = p(b);
@@ -350,7 +350,7 @@ function newer(a, b) {  // a > b, versions like 1.5.1 (a leading v and a -suffix
 }
 async function latestRelease() {
     const tries = [
-        ['https://api.github.com/repos/technicks89/007-NightFire-Remastered/releases/latest',
+        ['https://api.github.com/repos/technicks89/007-Remastered/releases/latest',
          j => ({ version: j.tag_name, url: j.html_url, assets: (j.assets || []).map(a => ({ name: a.name, url: a.browser_download_url, size: a.size })) })],
     ];
     for (const [url, pick] of tries) {

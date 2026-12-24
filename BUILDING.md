@@ -29,8 +29,8 @@ game (PAL or USA); the PS2 and GameCube versions are other programs and do not w
 
 Clone this repository, go to the game and put your disc's `.iso`, or its extracted files, in `assets/`:
 ```
-git clone https://github.com/technicks89/007-NightFire-Remastered.git
-cd 007-NightFire-Remastered/games/nightfire
+git clone https://github.com/technicks89/007-Remastered.git
+cd 007-Remastered/games/nightfire
 ```
 Then:
 ```

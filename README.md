@@ -162,7 +162,7 @@ The **007 Remastered launcher** sets up all three games, each on its own tab:
   with one click.
 - **Your music:** a folder of your songs becomes the game's soundtrack.
 
-**Download** it from the [latest release](https://github.com/technicks89/007-NightFire-Remastered/releases/latest):
+**Download** it from the [latest release](https://github.com/technicks89/007-Remastered/releases/latest):
 - **Linux:** `007Remastered-x86_64.AppImage`, for Arch, Debian (12 or newer) and Fedora, and others with glibc 2.36
   or newer. Make it executable (`chmod +x`) and run it. If your system is missing something the game needs, the
   launcher tells you the one command to install it. It needs a graphics card with Vulkan 1.3 (Mesa or NVIDIA

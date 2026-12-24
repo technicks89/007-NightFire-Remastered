@@ -251,7 +251,7 @@ follows is about the older Windows launcher, which is no longer built or tested.
 no admin rights needed. It builds the game's code on your own PC from your own disc: the game's code is never
 downloaded, only the program around it.
 
-1. Download `EoNLauncher.exe` from the [latest release](https://github.com/technicks89/007-NightFire-Remastered/releases/latest).
+1. Download `EoNLauncher.exe` from the [latest release](https://github.com/technicks89/007-Remastered/releases/latest).
 2. Put it in a folder of its own with a short path (for example `C:\Games\EoN`) and run it. Everything it makes goes in
    an `EoN` folder beside it. Windows may warn about an unrecognised app: choose **More info**, then **Run anyway**.
 3. **Your game:** choose your disc image or the folder with the disc's files. The launcher checks that it is a
@@ -347,7 +347,7 @@ Delete the <code>hdd</code> folder beside <code>EoN.exe</code> (<code>EoN\play\h
 The first lines of the log in <code>logs\</code> list your settings, GPU and any <code>XBE_*</code> or
 <code>EON_*</code> environment variables (leftover ones from experiments change how the game runs). Please include that
 file, and <code>EoN\launcher.log</code> if the launcher's build failed, when you report a problem on the
-<a href="https://github.com/technicks89/007-NightFire-Remastered/issues">issue tracker</a> or the
+<a href="https://github.com/technicks89/007-Remastered/issues">issue tracker</a> or the
 <a href="https://discord.gg/PQjkKsdtc">Discord server</a>. After a network problem, press the launcher's button again:
 it carries on where it stopped.
 </details>
@@ -375,7 +375,7 @@ Progress is in [PROGRESS.md](PROGRESS.md), and technical findings in [FINDINGS.m
 
 Join the [Discord server](https://discord.gg/PQjkKsdtc) for help getting the game running, to report problems, and to
 talk about the port with other players. Bugs can also go on the
-[issue tracker](https://github.com/technicks89/007-NightFire-Remastered/issues).
+[issue tracker](https://github.com/technicks89/007-Remastered/issues).
 
 ## Building
 <sup>[(Back to top)](#table-of-contents)</sup>
@@ -387,8 +387,8 @@ game's folders.
 
 1. Clone the repository and go to the game:
    ```
-   git clone https://github.com/technicks89/007-NightFire-Remastered.git
-   cd 007-NightFire-Remastered\games\everything-or-nothing
+   git clone https://github.com/technicks89/007-Remastered.git
+   cd 007-Remastered\games\everything-or-nothing
    ```
 2. Put your game files in the `assets` folder: `assets\default.xbe` with `driving.xbe` and the game's folders beside
    it.

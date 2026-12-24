@@ -27,7 +27,7 @@ The launcher sets the game up on your PC from your own disc: no Visual Studio, n
 
 **You need:** Windows 10 or 11, 64 bit, a GPU with Direct3D 12 or Direct3D 11, your own copy of the game (an `.iso` image of your disc, or a folder with its files), and an internet connection for the package.
 
-1. Download `AgentUnderFireLauncher.exe` from the [latest release](https://github.com/technicks89/007-NightFire-Remastered/releases/latest).
+1. Download `AgentUnderFireLauncher.exe` from the [latest release](https://github.com/technicks89/007-Remastered/releases/latest).
 2. Put it in a folder of its own and run it. Windows may warn about an unrecognised app: choose **More info**, then **Run anyway**.
 3. Choose your disc image or folder and press **Get the game ready**. The launcher downloads the package for your disc and compiles the game's code from your disc; how long that takes depends on your PC and connection.
 4. Press **Play**. When a new version is out, the launcher offers **Update**.
@@ -190,7 +190,7 @@ Join the [Discord server](https://discord.gg/PQjkKsdtc) for help getting the gam
 For developers; players should use the launcher above.
 
 
-1. Clone: `git clone https://github.com/technicks89/007-NightFire-Remastered`, and go to `games\agentunderfire`.
+1. Clone: `git clone https://github.com/technicks89/007-Remastered`, and go to `games\agentunderfire`.
 2. Extract your disc into `assets` (`default.xbe`, `bond_eng.xbe`, `bond_fre.xbe`, `bond_ger.xbe`, `DRIVING.XBE`, `assets\`, `driving.dat\`).
 3. Install Visual Studio 2022 with C++ desktop development and run `build.bat`. The exes are in `out\build\release`.
    Run `AgentUnderFire.exe`; it starts the others itself.
