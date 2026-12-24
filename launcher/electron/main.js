@@ -1,4 +1,4 @@
-// 007 Remastered's launcher window (Electron, Windows and Linux): NightFire and Agent Under Fire, a tab each. For each,
+// 007 Remastered's launcher window (Electron, Windows and Linux): NightFire, Agent Under Fire and Everything or Nothing, a tab each. For each,
 // the player's disc image found beside it, the game built on this PC by its <short>LauncherService (sdk/launcher/service.cpp: the same builder as the ImGui launcher,
 // driven by JSON lines), the game's settings.toml and graphics.toml edited without starting it, the HD texture pack
 // made (hd_pack, Windows).
@@ -32,15 +32,18 @@ if (PORTABLE) {
 }
 // the games this launcher installs, each by its own service (sdk/launcher/service.cpp built with that game's
 // launcher/game.json) in its own work folder beside the launcher. Agent Under Fire's service is built from that
-// game's repository (build_service.bat, AUF_REPO).
-const SVC_DIR = name => app.isPackaged ? path.join(process.resourcesPath, name + EXE)
-                                       : path.resolve(__dirname, '../../out', name === 'NightFireLauncherService' ? 'launcher-svc' : 'launcher-svc-auf', name + EXE);
+// game's repository (build_service.bat, AUF_REPO), Everything or Nothing's from its own (EON_REPO).
+const SVC_DIR = (name, dir) => app.isPackaged ? path.join(process.resourcesPath, name + EXE)
+                                              : path.resolve(__dirname, '../../out', dir, name + EXE);
 const GAMES = {
-    nightfire: { root: 'NightFire', service: SVC_DIR('NightFireLauncherService'), exe: 'Nightfire', source: 'source',
+    nightfire: { root: 'NightFire', service: SVC_DIR('NightFireLauncherService', 'launcher-svc'), exe: 'Nightfire', source: 'source',
                  exes: ['Nightfire', 'NightfireDriving'], collect: true, android: true, short: 'NightFire' },
-    auf: { root: 'AgentUnderFire', service: SVC_DIR('AgentUnderFireLauncherService'), exe: 'AgentUnderFire', source: 'source-auf',
+    auf: { root: 'AgentUnderFire', service: SVC_DIR('AgentUnderFireLauncherService', 'launcher-svc-auf'), exe: 'AgentUnderFire', source: 'source-auf',
            exes: ['AgentUnderFire', 'AgentUnderFireBond', 'AgentUnderFireBondFre', 'AgentUnderFireBondGer', 'AgentUnderFireDriving'],
            collect: false, android: true, short: 'AgentUnderFire' },
+    // no Android package and no cheats: that game's code has neither yet
+    eon: { root: 'EverythingOrNothing', service: SVC_DIR('EoNLauncherService', 'launcher-svc-eon'), exe: 'EoN', source: 'source-eon',
+           exes: ['EoN', 'EoNDriving'], collect: false, android: false, short: 'EoN' },
 };
 for (const [id, g] of Object.entries(GAMES)) Object.assign(g, { id, dir: path.join(LAUNCHER_DIR, g.root), svc: null, state: null });
 let active = 'nightfire';  // the game tab the window shows: the settings and texture calls are about it
@@ -57,10 +60,10 @@ function send(channel, data) {
 }
 
 // the game's source the launcher carries (git bundles of the game and its runtime, source_bundles.js): installs need
-// no download of it. A folder each: both games' repositories are named nightfire-recomp
+// no download of it. A folder each: NightFire's and Agent Under Fire's come from one repository, so share a name
 function bundlesDir(g) {
     return app.isPackaged ? path.join(process.resourcesPath, g.source)
-                          : path.resolve(__dirname, '../../out', g.source === 'source' ? 'source-bundles' : 'source-bundles-auf');
+                          : path.resolve(__dirname, '../../out', g.source.replace('source', 'source-bundles'));
 }
 
 function startService(g) {
@@ -280,7 +283,7 @@ ipcMain.handle('android:run', async (_, options = {}) => {
     let repo = path.join(nf.dir, 'source');
     const bundles = bundlesDir(nf);
     if (!fs.existsSync(path.join(repo, 'sdk/scripts/android/package.sh')))
-        repo = fs.existsSync(path.join(bundles, 'nightfire-recomp.bundle')) ? '' : null;
+        repo = fs.existsSync(path.join(bundles, '007-NightFire-Remastered.bundle')) ? '' : null;
     if (!state || !state.built || repo === null)
         return { ok: false, message: 'Install the game on the Mission page first. If the source was removed, rebuild it.' };
     const output = await dialog.showSaveDialog(win, { title: 'Save Android game package',
@@ -339,9 +342,8 @@ ipcMain.handle('portable:make', () => {
     }
 });
 
-// a newer launcher: the latest release on GitHub, else the mirror's latest.json; null when this one is the newest or
-// neither answers
-const RELEASES = 'https://github.com/papand7/nightfire-recomp/releases/latest';
+// a newer launcher: the latest release on GitHub; null when this one is the newest or GitHub does not answer
+const RELEASES = 'https://github.com/technicks89/007-NightFire-Remastered/releases/latest';
 function newer(a, b) {  // a > b, versions like 1.5.1 (a leading v and a -suffix ignored)
     const p = v => String(v).replace(/^v/, '').split('-')[0].split('.').map(n => parseInt(n, 10) || 0);
     const x = p(a), y = p(b);
@@ -350,9 +352,8 @@ function newer(a, b) {  // a > b, versions like 1.5.1 (a leading v and a -suffix
 }
 async function latestRelease() {
     const tries = [
-        ['https://api.github.com/repos/papand7/nightfire-recomp/releases/latest',
+        ['https://api.github.com/repos/technicks89/007-NightFire-Remastered/releases/latest',
          j => ({ version: j.tag_name, url: j.html_url, assets: (j.assets || []).map(a => ({ name: a.name, url: a.browser_download_url, size: a.size })) })],
-        ['https://mirror.dankelsoft.dk/latest.json', j => ({ version: j.version, url: j.url || RELEASES })],
     ];
     for (const [url, pick] of tries) {
         try {
@@ -381,7 +382,7 @@ ipcMain.handle('launcher:update', async () => {
     return { version: String(latest.version).replace(/^v/, ''), url: latest.url || RELEASES, current: app.getVersion(),
              installable: !!(app.isPackaged && SELF && launcherAsset(latest.assets)) };
 });
-// the newer launcher downloaded beside this one (GitHub, else the mirror's copy of the same file) and put in its place:
+// the newer launcher downloaded beside this one (from GitHub) and put in its place:
 // Windows cannot replace a running exe, so a small script waits for this one to close, moves the new one in and starts
 // it; Linux replaces the AppImage at once and starts the new one
 ipcMain.handle('launcher:install', async () => {
@@ -405,8 +406,7 @@ ipcMain.handle('launcher:install', async () => {
         if (asset.size && fs.statSync(tmp).size !== asset.size) throw new Error('the download is incomplete');
     };
     try {
-        try { await get(asset.url); }
-        catch (e) { await get(asset.url.replace('https://github.com/', 'https://mirror.dankelsoft.dk/github.com/')); }
+        await get(asset.url);
     } catch (e) {
         try { fs.unlinkSync(tmp); } catch {}
         return { ok: false, message: `The download failed (${e.message}).` };

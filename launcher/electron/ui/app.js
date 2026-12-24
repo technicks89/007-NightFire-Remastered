@@ -1,9 +1,10 @@
 // The launcher's page: the shown game's service state drawn (main.js forwards each game's <short>LauncherService JSON
-// lines, tagged with the game), the settings editor (schema.js, schema_auf.js), the texture pack and the log
+// lines, tagged with the game), the settings editor (schema.js, schema_auf.js, schema_eon.js), the texture pack and the log
 const $ = id => document.getElementById(id);
 const GAME_INFO = {
     nightfire: { title: 'NIGHTFIRE', schema: () => SCHEMA },
-    auf: { title: 'AGENT UNDER FIRE', schema: () => SCHEMA_AUF },
+    auf: { title: 'AGENT UNDER FIRE', schema: () => SCHEMA_AUF, settingsLook: true },  // its look is in settings.toml
+    eon: { title: 'EVERYTHING OR NOTHING', schema: () => SCHEMA_EON, noCheats: true },
 };
 let game = 'nightfire'; // the game tab shown
 const SS = {};          // each game's service's last state
@@ -242,7 +243,7 @@ function set(it, val) {
     } else {
         edits[it.f][it.key] = val;
     }
-    if (nightfire()) {  // NightFire's quality preset and shader styles (graphics.toml)
+    if (!GAME_INFO[game].settingsLook) {  // the quality preset and shader styles (graphics.toml)
         if (it.f === 'g' && it.key === 'quality') applyQuality(val);
         else if (QUALITY_KEYS.includes(it.f + ':' + it.key)) edits.g.quality = matchQuality();
         if (it.key === 'mode') edits.g.preset = val;  // a built-in style chosen by its name
@@ -390,7 +391,7 @@ $('btn-save').onclick = async () => {
     else toast(r.message);
 };
 
-// ---- cheats (settings.toml's god_mode and infinite_ammo; both games' runtimes read them)
+// ---- cheats (settings.toml's god_mode and infinite_ammo; NightFire's and Agent Under Fire's code act on them)
 async function loadCheats() {
     const f = await nf.loadSettings();
     $('cheat-god').checked = !!f.settings.god_mode;
@@ -422,7 +423,7 @@ async function loadTextures() {
     $('n-dumped').textContent = info.dumped;
     $('n-pack').textContent = info.pack;
     $('n-maps').textContent = info.maps;
-    const gr = nightfire() ? f.graphics : f.settings;  // Agent Under Fire keeps these in settings.toml
+    const gr = GAME_INFO[game].settingsLook ? f.settings : f.graphics;  // Agent Under Fire keeps these in settings.toml
     $('collect-row').hidden = $('collect-text').hidden = !info.canCollect;
     $('pbr-row').hidden = $('relief-row').hidden = !nightfire();
     $('dump').checked = !!gr.dump_textures;
@@ -441,7 +442,7 @@ async function loadTextures() {
     else if (!info.running && $('pack-msg').classList.contains('bad')) setMsg($('pack-msg'), '');
 }
 async function saveGraphics(patch, text) {
-    const r = await nf.saveSettings(nightfire() ? { graphics: patch } : { settings: patch });
+    const r = await nf.saveSettings(GAME_INFO[game].settingsLook ? { settings: patch } : { graphics: patch });
     toast(r.ok ? text : r.message);
     if (!r.ok) loadTextures();
     else files = null;
@@ -484,7 +485,7 @@ nf.onPack(ev => {
 
 nf.state('nightfire').then(s => { if (s) { S = SS.nightfire = s; render(); } });
 
-// ---- the game tabs: NightFire | Agent Under Fire, each with its own service, folder, settings and log
+// ---- the game tabs: NightFire | Agent Under Fire | Everything or Nothing, each with its own service, folder, settings and log
 async function switchGame(id) {
     if (id === game || !GAME_INFO[id]) return;
     game = id;
@@ -492,6 +493,7 @@ async function switchGame(id) {
     document.querySelectorAll('#gametabs button').forEach(b => b.classList.toggle('on', b.dataset.game === id));
     $('hero-title').textContent = GAME_INFO[id].title;
     $('nav-android').hidden = !(r && r.android);
+    $('nav-cheats').hidden = !!GAME_INFO[id].noCheats;
     S = SS[id] || await nf.state(id) || null;
     if (S) SS[id] = S;
     logEl.textContent = LOGS[id] || '';
@@ -503,7 +505,7 @@ async function switchGame(id) {
     files = null; edits = { s: {}, g: {} }; tab = schema()[0].id;
     $('savebar').hidden = true;
     const page = document.querySelector('#nav > button.active');
-    show(page && (page.dataset.page !== 'android' || (r && r.android)) ? page.dataset.page : 'home');
+    show(page && !page.hidden ? page.dataset.page : 'home');  // (this game may lack the page: Android, Cheats)
     render();
 }
 document.querySelectorAll('#gametabs button').forEach(b => b.onclick = () => switchGame(b.dataset.game));

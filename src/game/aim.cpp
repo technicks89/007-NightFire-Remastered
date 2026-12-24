@@ -536,6 +536,8 @@ X86_FUNC(sub_000B6190) {  // a player's HUD (cdecl: the actor, ...): no crosshai
     if (!actor || !R32(actor + kHud)) return;
     // a custom crosshair (Settings::crosshair_style, app/crosshair.cpp) replaces the game's, which stays hidden
     if (app::Get().crosshair_style != 0) {
+        // it is one mark in the middle of the screen, player 1's: out of the way of iron sights, as the game's is below
+        if (kernel::G<int8_t>(actor + kPlayerIndex) == 0) app::HideCrosshair(g_players[0].aiming && !g_players[0].optic);
         if (uint32_t sprite = R32(R32(actor + kHud))) kernel::G<uint8_t>(sprite + 0x38) = 0xFF;
         return;
     }

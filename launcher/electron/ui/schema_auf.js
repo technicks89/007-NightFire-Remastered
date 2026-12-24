@@ -115,6 +115,35 @@ window.SCHEMA_AUF = [
         note: 'The other ray tracing settings take effect while Ray tracing is on.',
     },
     {
+        id: 'game', title: 'Game', icon: 'target', groups: [
+            {
+                title: 'Game', items: [
+                    { f: 's', key: 'skip_intro', label: 'Skip intro movies', def: false },
+                    { f: 's', key: 'modern_menus', label: 'Modern menus', def: true, help: "The menus and the pause drawn anew for the mouse; off for the game's own." },
+                    { f: 's', key: 'uncapped', label: 'High frame rate', def: true, restart: true, help: "Paced by the frame rate cap instead of the console's 30 on foot." },
+                    { f: 's', key: 'fov_percent', label: 'Field of view', def: 100, type: 'range', min: 50, max: 150, step: 5, unit: '%' },
+                    { f: 's', key: 'photo_mode', label: 'Photo mode (F10)', def: true },
+                ],
+            },
+            {
+                title: 'Aiming and movement', items: [
+                    { f: 's', key: 'aim_down_sights', label: 'Aim down sights', def: true, help: 'Right mouse button or the left trigger. Scopes stay as they are.' },
+                    { f: 's', key: 'auto_aim', label: 'Auto-aim', def: false, help: "The game's aim assist, on foot and on mounted guns." },
+                    { f: 's', key: 'weapon_sway', label: 'Weapon sway', def: true },
+                    { f: 's', key: 'tight_movement', label: 'Tight movement', def: false, help: 'With the keyboard Bond starts and stops at once instead of easing as with a stick.' },
+                    { f: 's', key: 'weapon_keys', label: 'Number keys pick weapons', def: true },
+                ],
+            },
+            {
+                title: 'World', items: [
+                    { f: 's', key: 'ragdolls', label: 'Ragdolls', def: false },
+                    { f: 's', key: 'pickup_physics', label: 'Pickup physics', def: true, help: 'Off in network play.' },
+                    { f: 's', key: 'audio_occlusion', label: 'Sound through walls', def: true, help: 'Sounds behind walls and closed doors are quieter and muffled.' },
+                ],
+            },
+        ],
+    },
+    {
         id: 'controls', title: 'Controls', icon: 'pad', groups: [
             {
                 title: 'Gameplay', items: [
@@ -131,12 +160,11 @@ window.SCHEMA_AUF = [
                 ],
             },
             {
-                title: 'Network play (LAN and online)', items: [
+                title: 'Network play', items: [
                     { f: 's', key: 'netplay', label: 'Network play at start', def: '', options: pick(['', 'Off (choose in the game’s Netplay menu)'], ['host', 'Host a game'], ['join', 'Join the host address below']) },
                     { f: 's', key: 'join_ip', label: 'Host address', def: '', type: 'text', help: 'The host to join (an IP address); also asked by the LAN search.' },
                     { f: 's', key: 'netplay_players', label: 'Players (host)', def: 2, type: 'range', min: 2, max: 4, step: 1 },
                     { f: 's', key: 'netplay_delay', label: 'Input delay', def: 2, type: 'range', min: 0, max: 8, step: 1, unit: ' frames', help: 'More hides lag on slow networks; every player uses the host’s.' },
-                    { f: 's', key: 'publish_server', label: 'List my games online', def: false, help: 'A hosted lobby shows on the master server (masterserver.dankelsoft.dk) for others to join.' },
                 ],
             },
             {

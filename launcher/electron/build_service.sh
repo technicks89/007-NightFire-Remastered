@@ -4,6 +4,7 @@
 set -euo pipefail
 # (AUF_REPO relative to where this was started)
 if [[ -n "${AUF_REPO:-}" ]]; then AUF_REPO="$(cd "$AUF_REPO" && pwd)"; fi
+if [[ -n "${EON_REPO:-}" ]]; then EON_REPO="$(cd "$EON_REPO" && pwd)"; fi
 cd "$(dirname "$0")/../.."
 # macOS: Apple's clang links with its own linker (no lld); the guarded expansion is for macOS's bash 3.2 under set -u
 LINK=(-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld)
@@ -12,6 +13,16 @@ cmake -S sdk/launcher -B out/launcher-svc -G Ninja -DCMAKE_BUILD_TYPE=Release -D
   -DCMAKE_CXX_COMPILER=clang++ ${LINK[@]+"${LINK[@]}"} -DLAUNCHER_GAME="$PWD/launcher"
 cmake --build out/launcher-svc --target launcher_service
 echo "BUILD OK: out/launcher-svc/NightFireLauncherService"
+# Everything or Nothing's service into out/launcher-svc-eon: this repository's launcher core with that game's
+# launcher/game.json. EON_REPO names its repository's folder
+if [[ -n "${EON_REPO:-}" ]]; then
+  cmake -S sdk/launcher -B out/launcher-svc-eon -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang \
+    -DCMAKE_CXX_COMPILER=clang++ ${LINK[@]+"${LINK[@]}"} -DLAUNCHER_GAME="$EON_REPO/launcher"
+  cmake --build out/launcher-svc-eon --target launcher_service
+  echo "BUILD OK: out/launcher-svc-eon/EoNLauncherService"
+else
+  echo "EON_REPO is not set: the launcher is made without Everything or Nothing's service."
+fi
 # Agent Under Fire's service (its own launcher core, the AUF repository's sdk/launcher and launcher/game.json) into
 # out/launcher-svc-auf: AUF_REPO names that repository's folder
 if [[ -z "${AUF_REPO:-}" ]]; then
