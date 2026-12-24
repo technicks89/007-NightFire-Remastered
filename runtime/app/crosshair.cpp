@@ -2,6 +2,7 @@
 // (not Game's) the game's sprite is hidden (src/game/aim.cpp) and this one drawn at the middle of the screen, in the
 // ImGui frame, so every renderer shows it. Style 0 is the game's own.
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 
 #include <imgui.h>
@@ -9,9 +10,14 @@
 #include "app/app.h"
 
 namespace app {
+namespace {
+std::atomic<bool> g_crosshair_hidden{false};
+}
+void HideCrosshair(bool hide) { g_crosshair_hidden = hide; }
+
 void DrawCrosshair() {
     const Settings& s = Get();
-    if (s.crosshair_style == 0 || s.crosshair_style > 4) return;
+    if (s.crosshair_style == 0 || s.crosshair_style > 4 || g_crosshair_hidden) return;
     ImGuiViewport* vp = ImGui::GetMainViewport();
     ImDrawList* dl = ImGui::GetBackgroundDrawList();
     // sizes are for a 1080-line screen, scaled to this one

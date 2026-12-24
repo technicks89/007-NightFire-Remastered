@@ -62,8 +62,6 @@ struct Settings {
     std::string netplay;
     uint32_t netplay_players = 2;          // the players a host waits for, 2 to 4
     uint32_t netplay_delay = 2;            // frames of input delay
-    bool publish_server = false;           // a host's lobby listed on the master server (the online list)
-    std::string master_url = "https://masterserver.dankelsoft.dk/api.php";  // the online list's master server
     // 0 from the output's shape, 1 4:3, 2 16:9 (the console's TV setting, at boot), 3 widescreen filling the screen's
     // shape (ultrawide: the title's 3D views widened by its GameInfo code, the frame shown at the screen's shape)
     uint32_t aspect = 0;
@@ -257,6 +255,7 @@ void BloodHurt(float x0, float y0, float x1, float y1, float amount);
 // under a third the view's edges go red and pulse, faster the lower it is (drawn over the picture, every renderer)
 void SetHealth(float fraction);
 void DrawCrosshair();  // the custom crosshair, if one is set (app/crosshair.cpp)
+void HideCrosshair(bool hide);  // a game's hook: not drawn while the player aims down iron sights
 void DrawBlood();                               // inside the ImGui frame, from DrawHud
 void FeedPad();                   // controllers to the settings window's navigation, before each ImGui frame
 Mode Output();

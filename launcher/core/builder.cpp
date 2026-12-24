@@ -442,7 +442,24 @@ int Builder::Git(const std::vector<std::string>& args, std::string* out, std::st
 bool Builder::SystemTool(const Tool& tool, std::string& found) {
     if (platform_.Os() == "windows" || tool.system.empty()) return false;
     std::string have;
-    if (ReadAll(ToolPath(tool.id) / ".launcher-stamp", have) && have == tool.stamp) return false;  // fetched before: kept
+    const fs::path fetched = ToolPath(tool.id);
+    bool broken = false;
+    if (ReadAll(fetched / ".launcher-stamp", have) && have == tool.stamp) {
+        // fetched before: kept if it runs here. LLVM's own ld.lld wants libxml2.so.2, which newer distributions no
+        // longer have, and a fetched tool comes before the system's on the build's PATH
+        for (const std::string& program : tool.system) {
+            std::error_code ec;
+            fs::path exe = fetched / "bin" / program;
+            if (!fs::exists(exe, ec)) exe = fetched / program;
+            std::string said;
+            if (platform_.Run({U8(exe), "--version"}, root_, {}, [&](const std::string& l) { said += l + "\n"; }, &cancel) == 0) continue;
+            if (cancel) return false;
+            Log(tool.title + ": the downloaded " + program + " does not run here: " + said);
+            broken = true;
+            break;
+        }
+        if (!broken) return false;
+    }
     for (const std::string& program : tool.system) {
         if (!OnPath(platform_.GetEnv("PATH"), platform_.PathSeparator(), program)) {
             Log(tool.title + ": the system has no " + program + ", downloading it");
@@ -459,6 +476,10 @@ bool Builder::SystemTool(const Tool& tool, std::string& found) {
     }
     found = tool.system[0] + " " + version;
     Log(tool.title + ": the system's " + found + " is used");
+    if (broken) {
+        std::error_code ec;
+        fs::remove_all(fetched, ec);  // our own folder under tools: it would still come first on the PATH
+    }
     return true;
 }
 
@@ -649,8 +670,7 @@ bool Builder::GetSource(std::string& error) {
             if (!CloneBundle(shipped, src, ref, error)) return false;
         } else {
             step("Downloading the game's source");
-            if (Git({"clone", "--progress", "--branch", ref, game_.repo, U8(src)}, nullptr, error) != 0 &&
-                !SourceFromMirror(src, ref, error))
+            if (Git({"clone", "--progress", "--branch", ref, game_.repo, U8(src)}, nullptr, error) != 0)
                 return false;
         }
     }
@@ -660,21 +680,7 @@ bool Builder::GetSource(std::string& error) {
         if (SubmoduleFromBundle(src, shipped_sdk, error)) return true;
     }
     step("Downloading the game's runtime");
-    if (Git({"-C", U8(src), "submodule", "update", "--init", "--recursive", "--progress"}, nullptr, error) == 0) return true;
-    return SubmoduleFromMirror(src, error);
-}
-
-// a git bundle from the mirror into path, its progress shown under the current step
-bool Builder::MirrorBundle(const std::string& name, const fs::path& path, std::string& error) {
-    std::error_code ec;
-    fs::remove(path, ec);
-    Speed speed;
-    bool sized = false;  // the mirror may not say the size: total is then what came so far
-    return Download(http_, "https://mirror.dankelsoft.dk/source/" + name + ".bundle", path, "", 0,
-                    [&](uint64_t done, uint64_t total) {
-                        sized = sized || total > done;
-                        Say(git_step_, Amount(done, sized ? total : 0, speed), sized && total ? double(done) / double(total) : -1);
-                    }, &cancel, error);
+    return Git({"-C", U8(src), "submodule", "update", "--init", "--recursive", "--progress"}, nullptr, error) == 0;
 }
 
 // the repository's name (its URL's last part, without .git)
@@ -739,62 +745,8 @@ bool Builder::SubmoduleFromBundle(const fs::path& src, const fs::path& bundle, s
         fs::remove_all(sdk, ec);
         return false;
     }
-    Git({"-C", U8(sdk), "remote", "set-url", "origin", "https://github.com/papand7/XboxXBERecomp.git"}, nullptr, e);
+    Git({"-C", U8(sdk), "remote", "set-url", "origin", "https://github.com/technicks89/XboxXBERecomp.git"}, nullptr, e);
     Log("the runtime from " + U8(bundle));
-    error.clear();
-    return true;
-}
-
-// GitHub out of reach: the game's source from the mirror's git bundle (source/<repo name>.bundle), its origin set back
-// to GitHub so later updates come from there
-bool Builder::SourceFromMirror(const fs::path& src, const std::string& ref, std::string& error) {
-    std::string name = game_.repo.substr(game_.repo.find_last_of('/') + 1);
-    if (name.size() > 4 && name.compare(name.size() - 4, 4, ".git") == 0) name.resize(name.size() - 4);
-    fs::path bundle = root_ / "downloads" / (name + ".bundle");
-    std::error_code ec;
-    Log("GitHub could not be reached (" + error + "): the game's source from the mirror");
-    git_step_ = "Downloading the game's source (mirror)";
-    Say(git_step_);
-    std::string e;
-    if (!MirrorBundle(name, bundle, e)) {
-        error += "; the mirror too: " + e;
-        return false;
-    }
-    fs::remove_all(src, ec);
-    if (Git({"clone", "--progress", U8(bundle), U8(src)}, nullptr, e) != 0) {
-        error += "; the mirror's copy: " + e;
-        return false;
-    }
-    Git({"-C", U8(src), "remote", "set-url", "origin", game_.repo}, nullptr, e);
-    if (!ref.empty() && Git({"-C", U8(src), "checkout", "-q", ref}, nullptr, e) != 0)
-        Log("the mirror's copy has no " + ref + ": its main is built");
-    error.clear();
-    return true;
-}
-
-// the runtime (submodule sdk) from the mirror's bundle at the commit the game names
-bool Builder::SubmoduleFromMirror(const fs::path& src, std::string& error) {
-    std::string out, e;
-    if (Git({"-C", U8(src), "ls-tree", "HEAD", "sdk"}, &out, e) != 0) return false;
-    std::string commit;
-    size_t at = out.find("commit ");
-    if (at != std::string::npos) commit = out.substr(at + 7, 40);
-    if (commit.size() != 40) return false;
-    fs::path bundle = root_ / "downloads" / "XboxXBERecomp.bundle";
-    std::error_code ec;
-    Log("the runtime from the mirror (" + error + ")");
-    git_step_ = "Downloading the game's runtime (mirror)";
-    Say(git_step_);
-    if (!MirrorBundle("XboxXBERecomp", bundle, e)) {
-        error += "; the mirror too: " + e;
-        return false;
-    }
-    fs::path sdk = src / "sdk";
-    fs::remove_all(sdk, ec);
-    if (Git({"clone", "--progress", U8(bundle), U8(sdk)}, nullptr, e) != 0 || Git({"-C", U8(sdk), "checkout", "-q", commit}, nullptr, e) != 0) {
-        error += "; the mirror's runtime: " + e;
-        return false;
-    }
     error.clear();
     return true;
 }
