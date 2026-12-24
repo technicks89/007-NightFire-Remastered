@@ -138,7 +138,7 @@ bool DisplaceMesh(Assembled& a, const DisplaceParams& p, DisplaceResult* out) {
             V3 f = Cross(place(i1) - place(i0), place(i2) - place(i0));
             float fl = Len(f);
             if (fl < 1e-12f) continue;
-            agree += Dot(f * (1 / fl), Unit(nrm(i0) + nrm(i1) + nrm(i2))) * fl;
+            agree += double(Dot(f * (1 / fl), Unit(nrm(i0) + nrm(i1) + nrm(i2)))) * fl;
             total += fl;
         }
         if (total > 0 && std::fabs(agree) > 0.6 * total) normal_reg = int(r), facing = agree > 0 ? 1.0f : -1.0f;

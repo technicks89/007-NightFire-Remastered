@@ -2391,8 +2391,8 @@ HLE_STDCALL(D3DDevice_RunPushBuffer, 2) {
         // the first commands, only from memory that is there (the title may give a physical or unfinished address)
         bool readable = data && mem::IsCommitted(data) && mem::IsCommitted(data + 31);
         char head[200] = {};
-        for (uint32_t i = 0, n = 0; i < 8 && i * 4 < size && readable; i++)
-            n += std::snprintf(head + n, sizeof head - n, " %08X", R32(data + i * 4));
+        for (uint32_t i = 0; i < 8 && i * 4 < size && readable; i++)  // (9 characters each)
+            std::snprintf(head + i * 9, sizeof head - i * 9, " %08X", R32(data + i * 4));
         LOGW("d3d: RunPushBuffer %08X (Common %08X, data %08X, %u bytes, fixup %08X) not replayed:%s", pb, R32(pb), data,
              size, a[1], head);
     }

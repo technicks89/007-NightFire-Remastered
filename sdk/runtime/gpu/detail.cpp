@@ -82,7 +82,7 @@ uint8_t Classify(const std::vector<uint32_t>& px, uint32_t w, uint32_t h) {
         float r = float(p >> 16 & 0xFF) / 255.0f, g = float(p >> 8 & 0xFF) / 255.0f, b = float(p & 0xFF) / 255.0f;
         sum[0] += r, sum[1] += g, sum[2] += b;
         float l = 0.299f * r + 0.587f * g + 0.114f * b;
-        lum1 += l, lum2 += l * l;
+        lum1 += l, lum2 += double(l) * l;
     }
     size_t n = size_t(w) * h;
     if (clear * 50 > n) return kDetailNone;
@@ -292,7 +292,7 @@ bool TextureIce(uint64_t key, const TextureDesc& d, const uint8_t* guest, bool p
             float pr = float(p >> 16 & 0xFF) / 255.0f, pg = float(p >> 8 & 0xFF) / 255.0f, pb = float(p & 0xFF) / 255.0f;
             r += pr, g += pg, b += pb;
             float l = 0.299f * pr + 0.587f * pg + 0.114f * pb;
-            l1 += l, l2 += l * l;
+            l1 += l, l2 += double(l) * l;
         }
         r /= double(n), g /= double(n), b /= double(n), l1 /= double(n);
         double dev = std::sqrt(std::max(0.0, l2 / double(n) - l1 * l1));
@@ -328,7 +328,7 @@ bool TextureWater(uint64_t key, const TextureDesc& d, const uint8_t* guest, cons
             float pr = float(p >> 16 & 0xFF) / 255.0f, pg = float(p >> 8 & 0xFF) / 255.0f, pb = float(p & 0xFF) / 255.0f;
             r += pr, g += pg, b += pb;
             float l = 0.299f * pr + 0.587f * pg + 0.114f * pb;
-            l1 += l, l2 += l * l;
+            l1 += l, l2 += double(l) * l;
         }
         r /= double(n), g /= double(n), b /= double(n), l1 /= double(n), clear /= double(n);
         dev = std::sqrt(std::max(0.0, l2 / double(n) - l1 * l1));
