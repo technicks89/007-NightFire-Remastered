@@ -158,7 +158,7 @@ The **007 Remastered launcher** sets up both games, each on its own tab (Agent U
   with one click.
 - **Your music:** a folder of your songs becomes the game's soundtrack.
 
-**Download** it from the [latest release](https://github.com/papand7/nightfire-recomp/releases/latest):
+**Download** it from the [latest release](https://github.com/technicks89/007-NightFire-Remastered/releases/latest):
 - **Windows:** `007Remastered.exe`. Just run it.
 - **Linux (beta):** `007Remastered-x86_64.AppImage`. Make it executable (`chmod +x`) and run it. If your system
   is missing something the game needs, the launcher tells you the one command to install it. It needs a graphics card

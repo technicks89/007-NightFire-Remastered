@@ -39,6 +39,13 @@ jobs:
           path: auf
           submodules: true
 
+      # Everything or Nothing's source (a repository of its own): its launcher settings and source bundles
+      - uses: actions/checkout@v4
+        with:
+          repository: technicks89/007eon-recomp
+          path: eon
+          submodules: true
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -47,12 +54,14 @@ jobs:
         shell: cmd
         env:
           AUF_REPO: ${{ github.workspace }}\auf
+          EON_REPO: ${{ github.workspace }}\eon
         run: launcher\electron\build_service.bat
 
       - name: Build 007Remastered.exe
         working-directory: launcher/electron
         env:
           AUF_REPO: ${{ github.workspace }}\auf
+          EON_REPO: ${{ github.workspace }}\eon
         run: |
           npm ci
           npm run dist
@@ -95,6 +104,13 @@ jobs:
           path: auf
           submodules: true
 
+      # Everything or Nothing's source (a repository of its own): its launcher settings and source bundles
+      - uses: actions/checkout@v4
+        with:
+          repository: technicks89/007eon-recomp
+          path: eon
+          submodules: true
+
       - name: Packages
         run: |
           sudo apt-get update
@@ -103,6 +119,7 @@ jobs:
       - name: Build the launcher service
         env:
           AUF_REPO: ${{ github.workspace }}/auf
+          EON_REPO: ${{ github.workspace }}/eon
         run: bash launcher/electron/build_service.sh
 
       - uses: actions/setup-node@v4
@@ -113,6 +130,7 @@ jobs:
         working-directory: launcher/electron
         env:
           AUF_REPO: ${{ github.workspace }}/auf
+          EON_REPO: ${{ github.workspace }}/eon
         run: |
           npm ci
           npm run dist:linux
@@ -147,12 +165,20 @@ jobs:
           path: auf
           submodules: true
 
+      # Everything or Nothing's source (a repository of its own): its launcher settings and source bundles
+      - uses: actions/checkout@v4
+        with:
+          repository: technicks89/007eon-recomp
+          path: eon
+          submodules: true
+
       - name: Packages
         run: brew install ninja
 
       - name: Build the launcher service
         env:
           AUF_REPO: ${{ github.workspace }}/auf
+          EON_REPO: ${{ github.workspace }}/eon
         run: bash launcher/electron/build_service.sh
 
       - uses: actions/setup-node@v4
@@ -163,6 +189,7 @@ jobs:
         working-directory: launcher/electron
         env:
           AUF_REPO: ${{ github.workspace }}/auf
+          EON_REPO: ${{ github.workspace }}/eon
         run: |
           # macOS wants a 512x512 icon at least: icon.png (256) scaled up
           sips -z 512 512 ../icon.png --out ../icon-512.png

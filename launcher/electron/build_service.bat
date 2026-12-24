@@ -15,6 +15,16 @@ set "PATH=%VSCMAKE%\CMake\bin;%VSCMAKE%\Ninja;%VSDIR%\VC\Tools\Llvm\x64\bin;%Pro
 cmake -S sdk\launcher -B out\launcher-svc -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DLAUNCHER_GAME="%CD%\launcher" || exit /b 1
 cmake --build out\launcher-svc --target launcher_service || exit /b 1
 echo BUILD OK: out\launcher-svc\NightFireLauncherService.exe
+rem Everything or Nothing's service into out\launcher-svc-eon: this repository's launcher core with that game's
+rem launcher\game.json. EON_REPO names its repository's folder
+if not defined EON_REPO (
+    echo EON_REPO is not set: the launcher is made without Everything or Nothing's service.
+    goto auf
+)
+cmake -S sdk\launcher -B out\launcher-svc-eon -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DLAUNCHER_GAME="%EON_REPO%\launcher" || exit /b 1
+cmake --build out\launcher-svc-eon --target launcher_service || exit /b 1
+echo BUILD OK: out\launcher-svc-eon\EoNLauncherService.exe
+:auf
 rem Agent Under Fire's service (its own launcher core, the AUF repository's sdk\launcher and launcher\game.json) into
 rem out\launcher-svc-auf: AUF_REPO names that repository's folder
 if not defined AUF_REPO (

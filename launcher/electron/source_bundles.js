@@ -1,7 +1,8 @@
 // The games' source the launcher carries: git bundles of this repository's HEAD and of its runtime (sdk) into
 // out/source-bundles, and of Agent Under Fire's (AUF_REPO, its repository's folder) into out/source-bundles-auf,
+// and Everything or Nothing's (EON_REPO) into out/source-bundles-eon,
 // shipped as the launcher's resources (package.json) so an install needs no download of them. Each game's service is
-// given its own folder (main.js): both repositories are named nightfire-recomp.
+// given its own folder (main.js). A bundle is named as the service looks for it: the repository in launcher/game.json.
 const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
@@ -24,13 +25,17 @@ const bundles = (repo, out) => {
         console.error(`${sdk} is not checked out at ${named} (git submodule update --init sdk)`);
         process.exit(1);
     }
-    bundle(repo, 'nightfire-recomp');
+    const url = JSON.parse(fs.readFileSync(path.join(repo, 'launcher', 'game.json'), 'utf8')).repo;
+    bundle(repo, path.basename(url, '.git'));
     bundle(sdk, 'XboxXBERecomp');
 };
 bundles(root, path.join(root, 'out', 'source-bundles'));
-// (the folder is made even without AUF_REPO: package.json ships it either way; empty, the service downloads the source)
-const auf = path.join(root, 'out', 'source-bundles-auf');
-fs.rmSync(auf, { recursive: true, force: true });
-fs.mkdirSync(auf, { recursive: true });
-if (process.env.AUF_REPO) bundles(path.resolve(process.env.AUF_REPO), auf);
-else console.log('AUF_REPO is not set: no Agent Under Fire source bundles (its service downloads the source)');
+// (the folder is made even without the game's repository: package.json ships it either way; empty, the service downloads
+// the source)
+for (const [name, env] of [['source-bundles-auf', 'AUF_REPO'], ['source-bundles-eon', 'EON_REPO']]) {
+    const out = path.join(root, 'out', name);
+    fs.rmSync(out, { recursive: true, force: true });
+    fs.mkdirSync(out, { recursive: true });
+    if (process.env[env]) bundles(path.resolve(process.env[env]), out);
+    else console.log(`${env} is not set: no source bundles in ${name} (its service downloads the source)`);
+}

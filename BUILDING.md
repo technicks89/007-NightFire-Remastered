@@ -11,7 +11,7 @@ Vulkan 1.3; for ray tracing, one with ray queries (RTX-class).
 
 1. Clone this repository with its runtime:
    ```
-   git clone --recurse-submodules https://github.com/papand7/nightfire-recomp.git
+   git clone --recurse-submodules https://github.com/technicks89/007-NightFire-Remastered.git
    cd nightfire-recomp
    ```
 2. Put your game files in `assets`: `assets\default.xbe` with `Driving.xbe` and the game's folders beside it, or your

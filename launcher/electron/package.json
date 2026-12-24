@@ -2,7 +2,7 @@
   "name": "nightfire-launcher",
   "productName": "007 Remastered",
   "version": "1.6.6",
-  "description": "007 Remastered: the NightFire and Agent Under Fire PC ports' launcher: builds each game from your own disc image, its settings, its HD textures",
+  "description": "007 Remastered: the NightFire, Agent Under Fire and Everything or Nothing PC ports' launcher: builds each game from your own disc image, its settings, its HD textures",
   "main": "main.js",
   "private": true,
   "license": "MIT",
@@ -61,6 +61,14 @@
         {
           "from": "../../out/source-bundles-auf",
           "to": "source-auf"
+        },
+        {
+          "from": "../../out/launcher-svc-eon/EoNLauncherService.exe",
+          "to": "EoNLauncherService.exe"
+        },
+        {
+          "from": "../../out/source-bundles-eon",
+          "to": "source-eon"
         }
       ]
     },
@@ -91,6 +99,14 @@
         {
           "from": "../../out/source-bundles-auf",
           "to": "source-auf"
+        },
+        {
+          "from": "../../out/launcher-svc-eon/EoNLauncherService",
+          "to": "EoNLauncherService"
+        },
+        {
+          "from": "../../out/source-bundles-eon",
+          "to": "source-eon"
         }
       ]
     },
@@ -121,6 +137,14 @@
         {
           "from": "../icon.png",
           "to": "icon.png"
+        },
+        {
+          "from": "../../out/launcher-svc-eon/EoNLauncherService",
+          "to": "EoNLauncherService"
+        },
+        {
+          "from": "../../out/source-bundles-eon",
+          "to": "source-eon"
         }
       ]
     }
@@ -128,5 +152,5 @@
   "author": {
     "name": "007 Remastered"
   },
-  "homepage": "https://github.com/papand7/nightfire-recomp"
+  "homepage": "https://github.com/technicks89/007-NightFire-Remastered"
 }

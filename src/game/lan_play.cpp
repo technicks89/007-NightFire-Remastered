@@ -310,9 +310,11 @@ void SendHeld() {
         }
 }
 
+constexpr size_t kMostEntries = 40;  // in one packet: 1452 bytes, under the 1500 Receive reads
 void Send(const sockaddr_in& to, uint8_t type, const std::vector<Entry>& entries, uint32_t time) {
-    char buf[1200];
-    Header h{kMagic, type, uint8_t(g_me.load() < 0 ? 0 : g_me.load()), uint8_t(std::min<size_t>(entries.size(), 40)),
+    // room for the most entries: a client chooses how many states the host passes on (each its own `local`)
+    char buf[sizeof(Header) + kMostEntries * sizeof(Entry)];
+    Header h{kMagic, type, uint8_t(g_me.load() < 0 ? 0 : g_me.load()), uint8_t(std::min(entries.size(), kMostEntries)),
              0, time};
     std::memcpy(buf, &h, sizeof h);
     std::memcpy(buf + sizeof h, entries.data(), h.count * sizeof(Entry));

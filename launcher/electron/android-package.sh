@@ -24,10 +24,10 @@ if [ -z "$repo" ] && [ -n "$bundles" ]; then
     repo=$HOME/.cache/xbe-android/source/$short
     echo "Checking out the game's source in $repo"
     if [ -d "$repo/.git" ]; then
-        git -C "$repo" fetch -q --no-recurse-submodules "$bundles/nightfire-recomp.bundle" HEAD && git -C "$repo" -c advice.detachedHead=false checkout -q -f FETCH_HEAD
+        git -C "$repo" fetch -q --no-recurse-submodules "$bundles/007-NightFire-Remastered.bundle" HEAD && git -C "$repo" -c advice.detachedHead=false checkout -q -f FETCH_HEAD
     else
         rm -rf "$repo" && mkdir -p "$(dirname "$repo")"
-        git -c advice.detachedHead=false clone -q "$bundles/nightfire-recomp.bundle" "$repo"
+        git -c advice.detachedHead=false clone -q "$bundles/007-NightFire-Remastered.bundle" "$repo"
     fi
     sdk_rev=$(git -C "$repo" ls-tree HEAD sdk | awk '{print $3}')
     if [ ! -d "$repo/sdk/.git" ]; then
