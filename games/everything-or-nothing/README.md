@@ -244,6 +244,9 @@ Both European discs hold the same code; the USA disc is another build of the gam
 ## Getting started
 <sup>[(Back to top)](#table-of-contents)</sup>
 
+**On Linux, use the [007 Remastered launcher](../../README.md#the-launcher)**, which builds the game from your own disc. What
+follows is about the older Windows launcher, which is no longer built or tested.
+
 `EoNLauncher.exe` does everything for you: no Visual Studio, no Git, no command line, nothing installed in Windows and
 no admin rights needed. It builds the game's code on your own PC from your own disc: the game's code is never
 downloaded, only the program around it.
@@ -318,12 +321,9 @@ log's <code>frames:</code> lines say how many were compiled.
 <details>
 <summary><b>Does it run on Linux or the Steam Deck?</b></summary>
 <br>
-Not supported, but reported working through Proton or Wine (on a ROG Ally X with Bazzite). If the game runs but shows
-nothing, or its log has <code>compile failed</code> lines, Wine's own shader compiler is rejecting the shaders: install
-Microsoft's into the game's prefix. In Desktop Mode, with the game closed, run <code>protontricks -l</code>, find the
-launcher's App ID (a line such as <code>Non-Steam shortcut: EoNLauncher (1234567890)</code>), then run
-<code>protontricks 1234567890 d3dcompiler_47</code> with that number and start the game again. If it then stops on a
-loading screen, rebuild it in the launcher.
+Yes: Linux is what releases are made for now (Arch, Debian and Fedora), as a native program, no Proton or Wine. Use the
+<a href="../../README.md#the-launcher">007 Remastered launcher</a>. The parts of this page about
+<code>EoNLauncher.exe</code> and Windows are from before that.
 </details>
 
 <details>

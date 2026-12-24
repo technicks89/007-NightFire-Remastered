@@ -17,7 +17,7 @@
 // height, as free aim's crosshair) with a thin dark outline; on target (+0x164) the outline is white instead. The
 // game's faint disc there, drawn at its size (50 units: 150 pixels across at 1440 lines), covered the target (Harry's
 // screenshot), so the dot's rim tells it. The 2D frame is squeezed into the window's middle at GameInfo::hud_aspect on a wider screen (the
-// renderers' ultrawide squeeze), so x maps into that width. Windows only: headless the game's dot is gone and the
+// renderers' ultrawide squeeze), so x maps into that width. Headless the game's dot is gone and the
 // position is logged.
 #include <algorithm>
 #include <atomic>
@@ -29,7 +29,7 @@
 #include "kernel/kernel.h"
 #include "xdk/hle.h"
 #include "common/release.h"
-#ifdef _WIN32
+#ifndef XBE_HEADLESS  // ImGui: not in the headless harness
 #include "imgui.h"
 #endif
 
@@ -58,7 +58,7 @@ float F(uint32_t a) {
 }
 
 void DrawDot() {
-#ifdef _WIN32
+#ifndef XBE_HEADLESS
     if (NowMs() - g_drawn_ms > 100) return;  // the game did not draw it lately (paused, unlocked)
     ImGuiViewport* vp = ImGui::GetMainViewport();
     const float h = vp->WorkSize.y, w = std::min(vp->WorkSize.x, h * app::HudAspect());

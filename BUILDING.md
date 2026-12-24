@@ -16,31 +16,23 @@ below are NightFire's; the other two games work the same way from theirs.
 
 ## The game
 
-**You need:** Windows 10 or 11 (64 bit), [Git](https://git-scm.com/download/win), Visual Studio 2022 (Community is
-fine) with **Desktop development with C++** (`build.bat` offers to add the Clang and CMake tools), about 3 GB free,
-and your own copy of the game (PAL or USA: the disc's files or its `.iso`). For the Vulkan renderer, a GPU with
-Vulkan 1.3; for ray tracing, one with ray queries (RTX-class).
-
-1. Clone this repository and go to the game:
-   ```
-   git clone https://github.com/technicks89/007-NightFire-Remastered.git
-   cd 007-NightFire-Remastered\games\nightfire
-   ```
-2. Put your game files in `assets`: `assets\default.xbe` with `Driving.xbe` and the game's folders beside it, or your
-   disc's `.iso`.
-3. Run `build.bat`. The first build recompiles both programs and takes a while; later builds are quicker.
-4. Run `out\build\release\Nightfire.exe`.
-
-## The game on Linux
-
 **You need:** x86-64 Linux with git, clang (14 or newer) and lld, CMake 3.25+, Ninja, pkg-config and the development
-packages SDL builds its window and sound with; on Ubuntu or Debian:
+packages SDL builds its window and sound with; on Debian (the
+launcher and `sdk/tests/linux/packages.sh` have Arch's and Fedora's):
 ```
 sudo apt install git curl clang lld cmake ninja-build pkg-config libx11-dev libxext-dev libxrandr-dev libxcursor-dev \
   libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev wayland-protocols libegl1-mesa-dev \
   libdecor-0-dev libasound2-dev libpulse-dev libpipewire-0.3-dev libudev-dev libdbus-1-dev libvulkan1
 ```
-and a GPU with a Vulkan 1.3 driver (Mesa's RADV or ANV, or NVIDIA's). Then, in the game's folder, with your game files in its `assets/` as above:
+and a GPU with a Vulkan 1.3 driver (Mesa's RADV or ANV, or NVIDIA's). You also need your own copy of the original Xbox
+game (PAL or USA); the PS2 and GameCube versions are other programs and do not work.
+
+Clone this repository, go to the game and put your disc's `.iso`, or its extracted files, in `assets/`:
+```
+git clone https://github.com/technicks89/007-NightFire-Remastered.git
+cd 007-NightFire-Remastered/games/nightfire
+```
+Then:
 ```
 cmake --preset release
 cmake --build out/build/release
@@ -76,12 +68,8 @@ SDL's source at the release the runtime uses (`gradle.properties`); the app refu
 
 ## The launcher
 
-To build the launcher: `launcher\electron\build_service.bat` (the builder service), then in `launcher\electron`
-`npm install` and `npm start` to run it, or `npm run dist -- -c.directories.output=C:\Temp\nf-launcher` for the
-portable `007Remastered.exe` (an output folder outside the repository: electron-builder fails on one under `out\`
-while its files are in use).
-
-On Linux (Fedora also needs `sudo dnf install libstdc++-static`): `bash launcher/electron/build_service.sh`, then in `launcher/electron` `npm install` and `npm start`, or
+To build the launcher (Fedora also needs `sudo dnf install libstdc++-static`):
+`bash launcher/electron/build_service.sh`, then in `launcher/electron` `npm install` and `npm start`, or
 `npm run dist:linux` for `out/launcher-electron/007Remastered-x86_64.AppImage`. The Linux launcher builds with the
 system's clang, CMake and Ninja when they are new enough (else it downloads LLVM's, CMake's and Ninja's Linux
 releases, pinned in each game's `launcher/toolchain.json`'s `linux` section) and names the packages to install when the system
@@ -91,3 +79,8 @@ folder; it works under `NightFire/` beside them.
 The launcher builds the repository and folder named in each game's `launcher/game.json`, from its `main` branch (a
 release launcher: from its own tag). A launcher you build carries the source as last committed. While the repository is private, the launcher
 cannot download it: build from source as above.
+
+## Windows and macOS
+
+Their code and scripts (`build.bat`, `launcher.bat`, `build_service.bat`) are still here, but nothing builds or tests
+them any more and no releases are made for them.

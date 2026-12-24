@@ -33,11 +33,8 @@
 #include "kernel/memory.h"
 #include "xdk/hle.h"
 #include "common/release.h"
-#ifdef _WIN32
+#ifndef XBE_HEADLESS  // ImGui: not in the headless harness
 #include "imgui.h"
-#define NOMINMAX
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
 #endif
 
 namespace eon {
@@ -233,7 +230,7 @@ bool Plays(X86Context& ctx, uint32_t bond) {
 }
 
 void DrawCrosshair(double) {
-#ifdef _WIN32
+#ifndef XBE_HEADLESS
     int64_t now = NowMs();
     if (now - g_updated > 150) return;  // a paused game does not update Bond
     // aiming: the full crosshair; firing from the hip: fainter, fading over the last third of kHipShown
@@ -290,11 +287,7 @@ bool ReloadPressed() {
         std::error_code ec;
         return std::filesystem::remove("reload", ec);
     }
-#ifdef _WIN32
-    return input::MouseLooking() && (GetAsyncKeyState('R') & 0x8000);
-#else
-    return false;
-#endif
+    return input::MouseLooking() && input::KeyDown('R');
 }
 
 void Reload(X86Context& ctx, uint32_t bond) {

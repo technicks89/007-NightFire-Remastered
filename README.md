@@ -1,12 +1,16 @@
 # 007 Remastered
 
-Two Xbox Bond games, running natively on PC from one launcher:
+Three Xbox Bond games, running natively on Linux from one launcher:
 
 - **007: NightFire**, remastered: ray traced lighting, sharper and richer graphics, HD textures, story co-op, LAN
-  multiplayer, a modern menu and full mouse, keyboard, controller and steering wheel support. For **Windows**, with
-  **Linux**, **macOS** and **Android** in beta.
-- **007: Agent Under Fire** (new): aim down sights, story co-op and LAN multiplayer. For **Windows**, with
-  **Linux**, **macOS** and **Android** in beta. See [Agent Under Fire](#007-agent-under-fire).
+  multiplayer, a modern menu and full mouse, keyboard, controller and steering wheel support. **Android** is in
+  beta.
+- **007: Agent Under Fire** (new): aim down sights, story co-op and LAN multiplayer. **Android** is in beta. See
+  [Agent Under Fire](#007-agent-under-fire).
+- **007: Everything or Nothing** (new): free aim with the mouse, widescreen and driving missions at 60 frames a
+  second. See [its page](games/everything-or-nothing/README.md).
+
+Releases are for Linux: Arch, Debian and Fedora. Windows and macOS are no longer built or tested.
 
 Everything is set from the games' own menus.
 
@@ -80,7 +84,7 @@ Everything is set from the games' own menus.
   red edges and a shake when you are hurt, damage numbers on your hits, or both.
 - Every key rebindable in the game's **Key Bindings** page.
 - Xbox, PlayStation and Switch **controllers**, with rumble.
-- **Touch controls** on a touch screen (Windows): an on-screen stick, buttons and look, turned on under the F1
+- **Touch controls** on a touch screen (Windows code only): an on-screen stick, buttons and look, turned on under the F1
   settings window's **On-screen touch controls**. Android always has them.
 - **Tighter Movement** (Controls, Gameplay; off by default): firmer on-foot jumps and falls, and quicker grenades,
   for a snappier feel. In multiplayer the host sets it for everyone.
@@ -118,9 +122,9 @@ Everything is set from the games' own menus.
 
 ## 007: Agent Under Fire
 
-The original Xbox 007: Agent Under Fire, running natively on PC, in the same launcher as NightFire. **Windows**,
-with **Linux**, **macOS** (untested) and **Android** (untested on a phone) in beta. The launcher builds it from your
-European (PAL) disc; the US disc is not supported in the launcher yet.
+The original Xbox 007: Agent Under Fire, running natively on PC, in the same launcher as NightFire, with
+**Android** (untested on a phone) in beta. The launcher builds it from your
+European (PAL) or US disc.
 
 ![Agent Under Fire: Original and Ultra graphics, the first mission](docs/images/auf/auf-compare-mission1.webp)
 
@@ -152,27 +156,19 @@ European (PAL) disc; the US disc is not supported in the launcher yet.
 
 The **007 Remastered launcher** sets up all three games, each on its own tab:
 - **Mission:** choose your disc image and press **Install**: the launcher builds the game on your PC from your own
-  disc. Then **Play**, and **Update** when a new version is out. Nothing is installed in Windows.
+  disc. Then **Play**, and **Update** when a new version is out.
 - **Settings:** every option, also outside the game.
 - **HD Textures:** collect every texture with one button (no playing needed), or as you play, then make your HD pack
   with one click.
 - **Your music:** a folder of your songs becomes the game's soundtrack.
 
 **Download** it from the [latest release](https://github.com/technicks89/007-NightFire-Remastered/releases/latest):
-- **Windows:** `007Remastered.exe`. Just run it.
-- **Linux (beta):** `007Remastered-x86_64.AppImage`. Make it executable (`chmod +x`) and run it. If your system
-  is missing something the game needs, the launcher tells you the one command to install it. It needs a graphics card
-  with Vulkan (Mesa or NVIDIA drivers). HD texture packs work; DLSS is Windows-only for now.
-- **macOS (beta, Apple Silicon only):** `007Remastered-macOS-arm64.dmg`. Open it and drag the launcher to
-  Applications. It is not signed, so the first time right-click it and choose **Open**. This is the first macOS
-  build: the launcher installs CMake and Ninja itself and asks macOS for Apple's command line developer tools
-  (**Install the requirements**). The game draws with Vulkan through MoltenVK, shipped with it, and its shaders
-  compile through glslang. The first report from a Mac (a crash at start on Apple Silicon's 16 KB memory pages) is
-  fixed; expect more problems and please report them with the game's log. Ray tracing and DLSS are off on the Mac;
-  the HD texture pack tool is built but untested.
-
+- **Linux:** `007Remastered-x86_64.AppImage`, for Arch, Debian (12 or newer) and Fedora, and others with glibc 2.36
+  or newer. Make it executable (`chmod +x`) and run it. If your system is missing something the game needs, the
+  launcher tells you the one command to install it. It needs a graphics card with Vulkan 1.3 (Mesa or NVIDIA
+  drivers). HD texture packs work; DLSS is not available on Linux yet.
 - **Android (beta, NightFire and Agent Under Fire):** `007Remastered-Android.apk` (the app is named 007 Remastered), sideloaded. The game itself is built on your PC: in the
-  Windows or Linux launcher's **Android** page choose **Build Android package**, copy the zip to the phone and import
+  launcher's **Android** page choose **Build Android package**, copy the zip to the phone and import
   it in the app. Each game's package is kept apart; the game tabs at the top pick the one to play.
 
 **Portable:** new installs keep everything beside the launcher: `NightFire/`, `AgentUnderFire/`,

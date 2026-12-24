@@ -4,7 +4,7 @@
 // While a menu takes the controller's input (src/game/menu_input.cpp and src/driving/menu_input.cpp mark it), the
 // mouse's buttons stop playing what they are bound to in play (fire, lock on) and
 // play A and B instead; each notch of the wheel is a press of the d-pad, one after another. The menus show a red
-// pointer of their own (MenuCursor) in place of Windows' arrow.
+// pointer of their own (MenuCursor) in place of the system's arrow.
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -12,19 +12,13 @@
 #include <chrono>
 #include <cstdint>
 #include <cstring>
+#include <vector>
 
 #include "core/input.h"
 #include "core/log.h"
 #include "kernel/kernel.h"
 #include "kernel/memory.h"
 #include "common/release.h"
-#ifdef _WIN32
-#define NOMINMAX
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
-
-#include "app/app.h"
-#endif
 
 namespace eon {
 extern const bool kDriving;  // driving.xbe's exe (src/driving/hooks.cpp)
@@ -67,24 +61,19 @@ std::atomic<int64_t> pointer_arrow_ms{-1000};
 std::atomic<bool> zoom_wheel{false};   // scoped in or on a mounted gun: the wheel zooms (src/game/zoom.cpp)
 std::atomic<int> zoom_notches{0};      // the wheel's notches waiting for the zoom, in positive   // let go until then, ms (polls outrun frames: a press needs the game to see it up)
 
-#ifdef _WIN32
-// the arrow while the menus take the pointer: the runtime hides the cursor over the game (WM_SETCURSOR, and its half
-// second timer kCursorTimer, sdk/runtime/app/main.cpp)
-constexpr uintptr_t kCursorTimerId = 0x5243;  // kCursorTimer
-WNDPROC g_proc = nullptr;
-std::atomic<bool> g_arrow{false};
+int64_t NowMs();
 
-// The pointer's own picture in the menus' colours: the red of the logo's star, bright at the tip and deeper at the
-// tail, a near-black edge (the menus' text) and a soft shadow, so it shows on the menus' silver and over the world
-// behind the pause menu. An arrow of `size` pixels, its tip the hot spot, made for the window's height (32 at 1080
-// lines) and again when that changes; Windows' arrow when it cannot be made. As Agent Under Fire's (ce92da7).
-HCURSOR MenuCursor(HWND hwnd) {
-    static HCURSOR cursor = nullptr;
-    static int made = 0;
-    RECT r;
-    int size = 32;
-    if (GetClientRect(hwnd, &r) && r.bottom > 0) size = std::clamp(int(r.bottom * 32 / 1080), 24, 96);
-    if (cursor && made == size) return cursor;
+// a menu takes the input and its engine the pointer (src/game/pointer.cpp): the runtime frees the pointer and shows it
+// (GameInfo::menu_up). The driving exe's menus have no pointer: the mouse there plays A, B and the d-pad, held as in play
+bool MenuUp() {
+    return !kDriving && input::UsingKeyboard() && NowMs() - g_menu_input.load() <= 250;
+}
+
+// The pointer's own picture in the menus' colours (GameInfo::menu_cursor): the red of the logo's star, bright at the tip
+// and deeper at the tail, a near-black edge (the menus' text) and a soft shadow, so it shows on the menus' silver and
+// over the world behind the pause menu. An arrow of `size` pixels, its tip the hot spot, premultiplied BGRA. As Agent
+// Under Fire's (ce92da7).
+void MenuCursor(int size, std::vector<uint32_t>& bgra, int& hot_x, int& hot_y) {
     // the arrow's outline in a unit square: tip, down the left edge, the notch, the tail, back up the right edge
     static const float kShape[7][2] = {{0.06f, 0.04f}, {0.06f, 0.80f}, {0.25f, 0.63f}, {0.39f, 0.93f},
                                        {0.52f, 0.87f}, {0.38f, 0.58f}, {0.64f, 0.58f}};
@@ -105,76 +94,31 @@ HCURSOR MenuCursor(HWND hwnd) {
         }
         return best;
     };
-    BITMAPV5HEADER bi{};
-    bi.bV5Size = sizeof bi;
-    bi.bV5Width = size, bi.bV5Height = -size, bi.bV5Planes = 1, bi.bV5BitCount = 32, bi.bV5Compression = BI_BITFIELDS;
-    bi.bV5RedMask = 0x00FF0000, bi.bV5GreenMask = 0x0000FF00, bi.bV5BlueMask = 0x000000FF, bi.bV5AlphaMask = 0xFF000000;
-    void* bits = nullptr;
-    HDC dc = GetDC(nullptr);
-    HBITMAP color = CreateDIBSection(dc, reinterpret_cast<BITMAPINFO*>(&bi), DIB_RGB_COLORS, &bits, nullptr, 0);
-    ReleaseDC(nullptr, dc);
-    HBITMAP mask = CreateBitmap(size, size, 1, 1, nullptr);
-    HCURSOR next = nullptr;
-    if (color && mask && bits) {
-        auto* px = static_cast<uint32_t*>(bits);
-        const float edge = 0.045f, shadow = 0.05f;
-        for (int y = 0; y < size; y++)
-            for (int x = 0; x < size; x++) {
-                float fill = 0, line = 0, shade = 0;  // 4 by 4 samples
-                for (int sy = 0; sy < 4; sy++)
-                    for (int sx = 0; sx < 4; sx++) {
-                        const float u = (x + (sx + 0.5f) / 4) / size, v = (y + (sy + 0.5f) / 4) / size;
-                        const bool in = inside(u, v);
-                        const float d = distance(u, v);
-                        if (in && d > edge * 0.5f) fill += 1;
-                        else if (d <= edge * (in ? 0.5f : 0.6f)) line += 1;
-                        if (inside(u - shadow, v - shadow) || distance(u - shadow, v - shadow) < edge) shade += 1;
-                    }
-                fill /= 16, line /= 16, shade /= 16;
-                const float t = std::clamp(float(y) / size / 0.9f, 0.0f, 1.0f);  // bright red at the tip, deep at the tail
-                const float fr = 236 - 76 * t, fg = 48 - 38 * t, fb = 52 - 30 * t;
-                const float lr = 22, lg = 20, lb = 24;  // the edge: the menus' near-black text
-                const float a = std::min(1.0f, fill + line + 0.45f * shade * (1 - fill - line));
-                const float cr = a > 0 ? (fill * fr + line * lr) / a : 0, cg = a > 0 ? (fill * fg + line * lg) / a : 0,
-                            cb = a > 0 ? (fill * fb + line * lb) / a : 0;
-                px[y * size + x] = uint32_t(a * 255 + 0.5f) << 24 | uint32_t(cr + 0.5f) << 16 | uint32_t(cg + 0.5f) << 8 |
-                                   uint32_t(cb + 0.5f);
-            }
-        ICONINFO info{};
-        info.fIcon = FALSE;
-        info.xHotspot = DWORD(0.06f * size), info.yHotspot = DWORD(0.04f * size);
-        info.hbmMask = mask, info.hbmColor = color;
-        next = reinterpret_cast<HCURSOR>(CreateIconIndirect(&info));
-    }
-    if (color) DeleteObject(color);
-    if (mask) DeleteObject(mask);
-    if (!next) return cursor ? cursor : LoadCursorW(nullptr, reinterpret_cast<LPCWSTR>(IDC_ARROW));
-    if (cursor) DestroyCursor(cursor);
-    cursor = next, made = size;
-    LOGR("eon: the menus' pointer picture made, %d pixels", size);
-    return cursor;
-}
-
-LRESULT CALLBACK PointerProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
-    if (g_arrow.load() && !app::OverlayOpen()) {
-        if (msg == WM_SETCURSOR && LOWORD(lp) == HTCLIENT) {
-            SetCursor(MenuCursor(hwnd));
-            return TRUE;
+    bgra.assign(size_t(size) * size, 0);
+    const float edge = 0.045f, shadow = 0.05f;
+    for (int y = 0; y < size; y++)
+        for (int x = 0; x < size; x++) {
+            float fill = 0, line = 0, shade = 0;  // 4 by 4 samples
+            for (int sy = 0; sy < 4; sy++)
+                for (int sx = 0; sx < 4; sx++) {
+                    const float u = (x + (sx + 0.5f) / 4) / size, v = (y + (sy + 0.5f) / 4) / size;
+                    const bool in = inside(u, v);
+                    const float d = distance(u, v);
+                    if (in && d > edge * 0.5f) fill += 1;
+                    else if (d <= edge * (in ? 0.5f : 0.6f)) line += 1;
+                    if (inside(u - shadow, v - shadow) || distance(u - shadow, v - shadow) < edge) shade += 1;
+                }
+            fill /= 16, line /= 16, shade /= 16;
+            const float t = std::clamp(float(y) / size / 0.9f, 0.0f, 1.0f);  // bright red at the tip, deep at the tail
+            const float fr = 236 - 76 * t, fg = 48 - 38 * t, fb = 52 - 30 * t;
+            const float lr = 22, lg = 20, lb = 24;  // the edge: the menus' near-black text
+            const float a = std::min(1.0f, fill + line + 0.45f * shade * (1 - fill - line));
+            const float cr = fill * fr + line * lr, cg = fill * fg + line * lg, cb = fill * fb + line * lb;  // premultiplied
+            bgra[size_t(y) * size + x] = uint32_t(a * 255 + 0.5f) << 24 | uint32_t(cr + 0.5f) << 16 | uint32_t(cg + 0.5f) << 8 |
+                               uint32_t(cb + 0.5f);
         }
-        if (msg == WM_TIMER && wp == kCursorTimerId) return 0;  // the runtime's timer would hide it while it stands still
-    }
-    return CallWindowProcW(g_proc, hwnd, msg, wp, lp);
+    hot_x = int(0.06f * size), hot_y = int(0.04f * size);
 }
-void ShowArrow(bool show) {
-    HWND hwnd = static_cast<HWND>(app::Window());
-    if (!hwnd) return;
-    if (!g_proc) {
-        g_proc = reinterpret_cast<WNDPROC>(SetWindowLongPtrW(hwnd, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(PointerProc)));
-        LOGR("eon: the menus' pointer is ready");
-    }
-    if (g_arrow.exchange(show) != show) PostMessageW(hwnd, WM_SETCURSOR, reinterpret_cast<WPARAM>(hwnd), MAKELPARAM(HTCLIENT, WM_MOUSEMOVE));
-}
-#endif
 
 int64_t NowMs() {
     using namespace std::chrono;
@@ -244,9 +188,7 @@ static void MenuMouseInner(int port, input::Pad& p) {
         eon::lock_tap_ms = now;
         LOGR("eon: scope: the right button let go, the lock tapped");
     }
-#ifdef _WIN32
-    ShowArrow(menu && now - eon::pointer_ms.load() < 250);
-#endif
+    input::MouseFree(MenuUp());
     static bool was = false;
     if (menu != was) LOGI("eon: %s", menu ? "a menu takes the input: the mouse plays A, B and the d-pad" : "out of the menus");
     was = menu;
@@ -327,16 +269,13 @@ static void MenuMouseInner(int port, input::Pad& p) {
             p.analog[input::kRT - input::kA] = (held & 1) ? 255 : 0;
             p.analog[input::kLT - input::kA] = (held & 2) ? 255 : 0;
         }
-#ifdef _WIN32
         // the helicopter (Sand Storm) climbs and descends on the left stick's y (STEERVERTICAL; the down arrow climbs):
         // E climbs and Q descends (Harry), and E no longer plays the gadget there (X: the right button alone)
         if (vehicle == Vehicle::kHeli) {
-            bool up = GetAsyncKeyState('E') & 0x8000, down = GetAsyncKeyState('Q') & 0x8000;
+            bool up = input::KeyHeld('E'), down = input::KeyHeld('Q');
             if (up != down) p.ly = up ? -32767 : 32767;
             p.analog[input::kX - input::kA] = (held & 2) ? 255 : 0;
         }
-#endif
-#ifdef _WIN32
         // on foot in a driving mission (Train Chase) the gas and brake keys (W, S) also walk him: the left stick's up
         // and down, his walk there, unless the stick is already pushed (the arrows, or a pad). The keys themselves are
         // read, and a pad's stick at rest is a little off centre: with one plugged in, W and S did nothing (Harry)
@@ -344,14 +283,12 @@ static void MenuMouseInner(int port, input::Pad& p) {
         if (eon::kDriving && now - eon::driving_on_foot_ms.load() < 250 && std::abs(int(p.ly)) < kStickRest) {
             auto held_key = [](int c) {
                 for (uint16_t k : input::ControlKeys(c))
-                    if (k && (GetAsyncKeyState(k) & 0x8000)) return true;
+                    if (k && input::KeyHeld(k)) return true;
                 return false;
             };
             bool fwd = held_key(input::kRT), back = held_key(input::kLT);
             if (fwd != back) p.ly = fwd ? 32767 : -32767;
         }
-#endif
-#ifdef _WIN32
         // free aim's number keys pick weapons (src/game/weapon_keys.cpp): the d-pad they are also bound to (1 to 4 by
         // default) is let go when only a number key holds it, so the gadgets do not cycle too
         if (eon::free_aim && input::UsingKeyboard()) {
@@ -359,13 +296,12 @@ static void MenuMouseInner(int port, input::Pad& p) {
                 if (!(p.buttons >> c & 1)) continue;
                 bool number = false, other = false;
                 for (uint16_t k : input::ControlKeys(c)) {
-                    if (!k || !(GetAsyncKeyState(k) & 0x8000)) continue;
+                    if (!k || !input::KeyHeld(k)) continue;
                     (k >= '1' && k <= '9' ? number : other) = true;
                 }
                 if (number && !other) p.buttons = uint16_t(p.buttons & ~(1u << c));
             }
         }
-#endif
         return;
     }
     // the buttons out of what they play in play

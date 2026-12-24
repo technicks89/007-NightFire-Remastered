@@ -20,11 +20,6 @@
 #include "kernel/kernel.h"
 #include "xdk/hle.h"
 #include "common/release.h"
-#ifdef _WIN32
-#define NOMINMAX
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
-#endif
 
 namespace eon {
 extern bool free_aim;  // the setting (src/common/game_info.cpp)
@@ -58,18 +53,14 @@ int Pressed() {
         std::filesystem::remove("weapon", ec);
         return c == 'x' ? 0 : (c >= '1' && c < '1' + kKeys ? c - '0' : -1);
     }
-#ifdef _WIN32
     static bool was[kKeys + 1] = {};
     int got = -1;
     for (int i = 0; i <= kKeys; i++) {
-        bool down = (GetAsyncKeyState(i ? '0' + i : 'X') & 0x8000) != 0;
+        bool down = input::KeyDown(i ? '0' + i : 'X');
         if (down && !was[i]) got = i;
         was[i] = down;
     }
     return input::MouseLooking() ? got : -1;
-#else
-    return -1;
-#endif
 }
 
 // his weapons in the cycle's order, one an item kind
