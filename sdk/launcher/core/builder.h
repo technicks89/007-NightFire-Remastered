@@ -92,10 +92,15 @@ public:
     bool InstallRequirements(std::string& error);
     std::string install_command;
     std::string RepoName() const;
+    std::filesystem::path RepoDir() const;    // source: the repository (the games and their runtime, sdk)
+    std::filesystem::path SourceDir() const;  // the game's folder in it (GameConfig::folder), where it is built
+    // what the game is built from at a commit: its folder's and the runtime's git trees, so a change to another game
+    // is no update of this one
+    bool SourceTrees(const std::string& commit, std::string& trees, std::string& error);
     std::filesystem::path ShippedBundle(const std::string& name) const;
     bool CloneBundle(const std::filesystem::path& bundle, const std::filesystem::path& src, const std::string& ref,
                      std::string& error);
-    bool SubmoduleFromBundle(const std::filesystem::path& src, const std::filesystem::path& bundle, std::string& error);
+
 
     // the game's Xbox custom soundtracks (GameConfig::music) from a folder of the player's music: each file converted
     // to WMA with ffmpeg (fetched the first time), ST.DB written, the folder remembered; summary: what was done

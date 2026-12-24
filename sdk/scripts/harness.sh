@@ -8,13 +8,13 @@
 set -euo pipefail
 . "$(dirname "$0")/common.sh"
 SECS=${1:-60}; PAD=${2:-scripts/pad/boot.txt}; shift $(( $# > 2 ? 2 : $# )) || true
-CXX="$(command -v ccache >/dev/null && echo 'ccache clang++' || echo clang++)" bash sdk/harness/build.sh -r . -g generated/game -o .local/harness -n game
+CXX="$(command -v ccache >/dev/null && echo 'ccache clang++' || echo clang++)" bash "$SDK"/harness/build.sh -r . -g generated/game -o .local/harness -n game
 if [ "${KEEP_HDD:-0}" = 1 ]; then
   find .local/run -mindepth 2 -maxdepth 2 ! -name hdd -exec rm -rf {} + 2>/dev/null || true
 else
   rm -rf .local/run
 fi
-env "$@" bash sdk/harness/run.sh -x .local/harness/game -g "${GAME:-assets}" -o .local/run -t "$SECS" -s "$PAD"
+env "$@" bash "$SDK"/harness/run.sh -x .local/harness/game -g "${GAME:-assets}" -o .local/run -t "$SECS" -s "$PAD"
 shopt -s nullglob
 mkdir -p captures
 for f in .local/run/*/cap/*.tga .local/run/*/*.tga; do

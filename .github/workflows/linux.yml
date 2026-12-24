@@ -1,10 +1,11 @@
 # Linux checks: the headless harness and the whole runtime (SDL3 window and sound, Vulkan renderer, ImGui) around a
-# stub image (tests/linux), no game code or files needed; the launcher service and its Linux tools (sdk/launcher)
+# stub image (sdk/tests/linux), no game code or files needed; the launcher service and its Linux tools (sdk/launcher)
 name: linux
 
 on:
   push:
-    branches: [linux-port]
+    branches: [main]
+    paths: ['sdk/**', '.github/workflows/linux.yml']
   pull_request:
   workflow_dispatch:
 
@@ -31,12 +32,12 @@ jobs:
       - name: Harness (headless)
         env:
           CXX: clang++
-        run: bash tests/linux/harness.sh "$RUNNER_TEMP/harness"
+        run: bash sdk/tests/linux/harness.sh "$RUNNER_TEMP/harness"
 
       - name: Configure runtime check
         if: ${{ !cancelled() }}
         run: |
-          cmake -S tests/linux -B "$RUNNER_TEMP/rt" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+          cmake -S sdk/tests/linux -B "$RUNNER_TEMP/rt" -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++             -DCMAKE_C_FLAGS=-march=x86-64-v2 -DCMAKE_CXX_FLAGS=-march=x86-64-v2
 
       - name: Build runtime check
@@ -61,8 +62,8 @@ jobs:
 
       - name: Build
         run: |
-          cmake -S launcher -B "$RUNNER_TEMP/launcher" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang \
-            -DCMAKE_CXX_COMPILER=clang++ -DLAUNCHER_GAME="$PWD/templates/game/launcher"
+          cmake -S sdk/launcher -B "$RUNNER_TEMP/launcher" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang \
+            -DCMAKE_CXX_COMPILER=clang++ -DLAUNCHER_GAME="$PWD/sdk/templates/game/launcher"
           cmake --build "$RUNNER_TEMP/launcher"
 
       - name: Service answers
@@ -76,7 +77,7 @@ jobs:
       - name: Linux tools fetched and unpacked
         run: |
           cli="$RUNNER_TEMP/launcher/launcher_cli"
-          game=templates/game/launcher/game.json
+          game=sdk/templates/game/launcher/game.json
           "$cli" "$game" "$RUNNER_TEMP/lt" plan
           "$cli" "$game" "$RUNNER_TEMP/lt" tool ninja
           "$cli" "$game" "$RUNNER_TEMP/lt" tool cmake

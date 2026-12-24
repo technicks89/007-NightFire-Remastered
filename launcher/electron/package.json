@@ -59,16 +59,8 @@
           "to": "source"
         },
         {
-          "from": "../../out/source-bundles-auf",
-          "to": "source-auf"
-        },
-        {
           "from": "../../out/launcher-svc-eon/EoNLauncherService.exe",
           "to": "EoNLauncherService.exe"
-        },
-        {
-          "from": "../../out/source-bundles-eon",
-          "to": "source-eon"
         }
       ]
     },
@@ -97,16 +89,8 @@
           "to": "source"
         },
         {
-          "from": "../../out/source-bundles-auf",
-          "to": "source-auf"
-        },
-        {
           "from": "../../out/launcher-svc-eon/EoNLauncherService",
           "to": "EoNLauncherService"
-        },
-        {
-          "from": "../../out/source-bundles-eon",
-          "to": "source-eon"
         }
       ]
     },
@@ -131,20 +115,12 @@
           "to": "source"
         },
         {
-          "from": "../../out/source-bundles-auf",
-          "to": "source-auf"
-        },
-        {
           "from": "../icon.png",
           "to": "icon.png"
         },
         {
           "from": "../../out/launcher-svc-eon/EoNLauncherService",
           "to": "EoNLauncherService"
-        },
-        {
-          "from": "../../out/source-bundles-eon",
-          "to": "source-eon"
         }
       ]
     }

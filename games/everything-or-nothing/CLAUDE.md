@@ -1,6 +1,8 @@
 # 007: Everything or Nothing (original Xbox) - static recompilation
 
-Goal: a native Windows port built with the XboxXBE-Recomp toolkit in `sdk/` (a git submodule on the fork's `main`).
+Goal: a native Windows port built with the XboxXBE-Recomp toolkit in `sdk/` (shared by the games here).
+`sdk/` in these notes is the repository's own top folder, `../../sdk` from here, shared by the three games: a change
+to it changes all of them. Commands run in this folder.
 Read `sdk/README.md`, `sdk/harness/README.md`, `PROGRESS.md` and `FINDINGS.md` at the start of every session.
 
 ## Environment

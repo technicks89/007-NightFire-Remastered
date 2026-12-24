@@ -51,7 +51,6 @@ void BloodSpray(float, float, float) {}
 void BloodHurt(float, float, float, float, float) {}
 bool FramePoint(float&, float&) { return false; }
 void SetMidFrame(void (*)()) {}
-std::array<uint16_t, 2> DefaultKeys(int) { return {0, 0}; }
 std::string KeyToName(uint16_t) { return {}; }
 int8_t DefaultWheelButton(int) { return -1; }
 void WheelDetectStart(WheelDetect, Settings::WheelBind&) {}
@@ -65,7 +64,6 @@ std::string WheelBindText(const Settings::WheelBind&) { return "-"; }
 
 namespace input {
 
-void WheelSetup() {}
 WheelInfo Wheel() { return {}; }
 uint32_t HeldControls() { return 0; }
 bool PeekMouse(float&, float&) { return false; }

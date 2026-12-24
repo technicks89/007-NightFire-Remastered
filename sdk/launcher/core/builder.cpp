@@ -633,7 +633,7 @@ bool Builder::InstallRequirements(std::string& error) {
 
 bool Builder::GetSource(std::string& error) {
     std::error_code ec;
-    fs::path src = root_ / "source";
+    fs::path src = RepoDir();
     // a release launcher builds its own release (its tag), a dev launcher the branch's head
     bool release = IsReleaseVersion(game_.version);
     std::string ref = release ? game_.version : game_.branch;
@@ -642,18 +642,23 @@ bool Builder::GetSource(std::string& error) {
         git_step_ = s;
         Say(s);
     };
+    // a source folder from when each game was a repository of its own, the runtime a clone inside it: made again
+    if (fs::exists(src / "sdk" / ".git", ec)) {
+        Log("the source folder is from an older launcher: replaced");
+        fs::remove_all(src, ec);
+    }
     if (fs::exists(src / ".git", ec)) {
-        // (the runtime, the submodule sdk, is brought to the game's commit below: a fetch here that also fetched it
-        // would fail, and with it the update, when GitHub is out of reach or does not have it yet)
+        std::string moved;
+        Git({"-C", U8(src), "remote", "set-url", "origin", game_.repo}, nullptr, moved);
         step("Updating the game's source");
         if (release) {
             std::string tag = "refs/tags/" + ref;
-            if (Git({"-C", U8(src), "fetch", "--progress", "--no-recurse-submodules", "--force", "origin", tag + ":" + tag}, nullptr, error) != 0)
+            if (Git({"-C", U8(src), "fetch", "--progress", "--force", "origin", tag + ":" + tag}, nullptr, error) != 0)
                 return false;
-        } else if (Git({"-C", U8(src), "fetch", "--progress", "--no-recurse-submodules", "origin", ref}, nullptr, error) != 0) {
+        } else if (Git({"-C", U8(src), "fetch", "--progress", "origin", ref}, nullptr, error) != 0) {
             fs::path shipped = ShippedBundle(RepoName());
             std::string e;
-            if (shipped.empty() || Git({"-C", U8(src), "fetch", "--no-recurse-submodules", U8(shipped), "HEAD:refs/remotes/origin/" + ref}, nullptr, e) != 0)
+            if (shipped.empty() || Git({"-C", U8(src), "fetch", U8(shipped), "HEAD:refs/remotes/origin/" + ref}, nullptr, e) != 0)
                 return false;
             Log("GitHub could not be reached (" + error + "): the launcher's own source is used");
             error.clear();
@@ -674,13 +679,19 @@ bool Builder::GetSource(std::string& error) {
                 return false;
         }
     }
-    fs::path shipped_sdk = ShippedBundle("XboxXBERecomp");
-    if (!shipped_sdk.empty()) {
-        step(fs::exists(src / "sdk" / ".git", ec) ? "Updating the game's runtime" : "Unpacking the game's runtime");
-        if (SubmoduleFromBundle(src, shipped_sdk, error)) return true;
+    if (!fs::exists(SourceDir() / "CMakeLists.txt", ec)) {
+        error = "The downloaded source has no " + game_.folder + " folder.";
+        return false;
     }
-    step("Downloading the game's runtime");
-    return Git({"-C", U8(src), "submodule", "update", "--init", "--recursive", "--progress"}, nullptr, error) == 0;
+    return true;
+}
+
+fs::path Builder::RepoDir() const { return root_ / "source"; }
+fs::path Builder::SourceDir() const { return game_.folder.empty() ? RepoDir() : RepoDir() / fs::u8path(game_.folder); }
+
+bool Builder::SourceTrees(const std::string& commit, std::string& trees, std::string& error) {
+    if (game_.folder.empty()) return Git({"-C", U8(RepoDir()), "rev-parse", commit}, &trees, error) == 0;
+    return Git({"-C", U8(RepoDir()), "rev-parse", commit + ":" + game_.folder, commit + ":sdk"}, &trees, error) == 0;
 }
 
 // the repository's name (its URL's last part, without .git)
@@ -711,46 +722,6 @@ bool Builder::CloneBundle(const fs::path& bundle, const fs::path& src, const std
     return true;
 }
 
-// the runtime (submodule sdk) from a bundle at the commit the game names
-bool Builder::SubmoduleFromBundle(const fs::path& src, const fs::path& bundle, std::string& error) {
-    std::string out, e;
-    if (Git({"-C", U8(src), "ls-tree", "HEAD", "sdk"}, &out, e) != 0) return false;
-    size_t at = out.find("commit ");
-    std::string commit = at == std::string::npos ? std::string() : out.substr(at + 7, 40);
-    if (commit.size() != 40) return false;
-    fs::path sdk = src / "sdk";
-    std::error_code ec;
-    if (fs::exists(sdk / ".git", ec)) {
-        // already there (an update): the commit checked out in place, so only the files that changed are written and
-        // the build stays incremental (a new clone would date every file now and rebuild the whole game). The bundle
-        // may not have it (the game on GitHub is newer than this launcher): git's submodule update fetches it then
-        std::string head;
-        bool there = Git({"-C", U8(sdk), "rev-parse", "HEAD"}, &head, e) == 0 && head.rfind(commit, 0) == 0;
-        if (!there && (Git({"-C", U8(sdk), "cat-file", "-e", commit + "^{commit}"}, nullptr, e) == 0 ||
-             Git({"-C", U8(sdk), "fetch", "--progress", U8(bundle), "HEAD"}, nullptr, e) == 0) &&
-            Git({"-C", U8(sdk), "checkout", "-q", "--force", commit}, nullptr, e) == 0) {
-            Log("the runtime moved to " + commit + " (" + U8(bundle) + ")");
-            there = true;
-        }
-        if (!there) {
-            Log("the runtime's bundle has no " + commit + ": " + e);
-            return false;
-        }
-        error.clear();
-        return true;
-    }
-    fs::remove_all(sdk, ec);
-    if (Git({"clone", "--progress", U8(bundle), U8(sdk)}, nullptr, e) != 0 || Git({"-C", U8(sdk), "checkout", "-q", commit}, nullptr, e) != 0) {
-        Log("the runtime's bundle (" + U8(bundle) + "): " + e);
-        fs::remove_all(sdk, ec);
-        return false;
-    }
-    Git({"-C", U8(sdk), "remote", "set-url", "origin", "https://github.com/technicks89/XboxXBERecomp.git"}, nullptr, e);
-    Log("the runtime from " + U8(bundle));
-    error.clear();
-    return true;
-}
-
 bool Builder::PutXbe(std::string& error) {
     fs::path saved = SavedGame();
     if (saved.empty()) {
@@ -767,7 +738,7 @@ bool Builder::PutXbe(std::string& error) {
     for (const std::string& name : own != game_.release_xbes.end() ? own->second : game_.xbes) {
         std::vector<uint8_t> xbe;
         if (!ReadXbeNamed(name, copy, xbe, error)) return false;
-        fs::path to = root_ / "source" / "assets" / name;
+        fs::path to = SourceDir() / "assets" / name;
         std::error_code ec;
         fs::create_directories(to.parent_path(), ec);
         std::string have;
@@ -798,7 +769,7 @@ std::map<std::string, std::string> Builder::BuildEnv(const Plan& plan) const {
     std::string inherited = platform_.GetEnv("PATH");
     env["PATH"] = join(path) + (inherited.empty() ? "" : std::string(1, sep) + inherited);
     // a drive that records no owners (exFAT, FAT32, some network shares): git refuses its repositories as of "dubious
-    // ownership". These are the launcher's own clones; for its git, submodules and CMake's FetchContent alike, and the
+    // ownership". These are the launcher's own clones; for its git and CMake's FetchContent alike, and the
     // player's git settings stay as they are
     env["GIT_CONFIG_COUNT"] = "1";
     env["GIT_CONFIG_KEY_0"] = "safe.directory";
@@ -815,7 +786,7 @@ std::map<std::string, std::string> Builder::BuildEnv(const Plan& plan) const {
 }
 
 bool Builder::Compile(std::string& error) {
-    fs::path src = root_ / "source";
+    fs::path src = SourceDir();
     std::map<std::string, std::string> env = BuildEnv(plan_);
     std::string cmake = U8((ToolPath("cmake") / "bin" / ("cmake" + platform_.ExeSuffix())));
     std::error_code ec;
@@ -882,7 +853,7 @@ bool Builder::Compile(std::string& error) {
 }
 
 bool Builder::Install(std::string& error) {
-    fs::path out = root_ / "source" / "out" / "build" / "release";
+    fs::path out = SourceDir() / "out" / "build" / "release";
     std::error_code ec;
     fs::create_directories(PlayDir(), ec);
     bool any = false;
@@ -1183,15 +1154,17 @@ bool Builder::UpdateAvailable(bool& available, std::string& error) {
         available = Built() && BuiltVersion() != game_.version;
         return true;
     }
-    fs::path src = root_ / "source";
+    fs::path src = RepoDir();
     std::error_code ec;
     if (!fs::exists(src / ".git", ec)) return true;
     std::string head, remote;
     git_step_ = "Checking for an update";
-    if (Git({"-C", U8(src), "fetch", "--no-recurse-submodules", "origin", game_.branch}, nullptr, error) != 0) return false;
-    if (Git({"-C", U8(src), "rev-parse", "HEAD"}, &head, error) != 0) return false;
-    if (Git({"-C", U8(src), "rev-parse", "origin/" + game_.branch}, &remote, error) != 0) return false;
-    available = head != remote;
+    Git({"-C", U8(src), "remote", "set-url", "origin", game_.repo}, nullptr, error);
+    if (Git({"-C", U8(src), "fetch", "origin", game_.branch}, nullptr, error) != 0) return false;
+    if (!SourceTrees("origin/" + game_.branch, remote, error)) return false;
+    // (a source folder from when the game was a repository of its own has no such folder: an update)
+    std::string e;
+    available = !SourceTrees("HEAD", head, e) || head != remote;
     return true;
 }
 
@@ -1200,7 +1173,7 @@ bool Builder::Launch(std::string& error) { return platform_.Start(GameExe(), Pla
 uint64_t Builder::BuildFilesBytes() const {
     uint64_t n = 0;
     std::error_code ec;
-    fs::path out = Prebuilt() ? PlayDir() / "compiler" / "work" : root_ / "source" / "out";
+    fs::path out = Prebuilt() ? PlayDir() / "compiler" / "work" : SourceDir() / "out";
     if (!fs::exists(out, ec)) return 0;
     for (auto it = fs::recursive_directory_iterator(out, ec); it != fs::recursive_directory_iterator(); it.increment(ec))
         if (it->is_regular_file(ec)) n += it->file_size(ec);
@@ -1401,7 +1374,7 @@ bool Builder::StartOver(std::string& error) {
     fs::remove_all(PlayDir() / "tools" / "realesrgan", ec);
     fs::remove(PlayDir() / "tools", ec);  // only when nothing else is in it
     ec.clear();
-    fs::remove_all(root_ / "source", ec);
+    fs::remove_all(RepoDir(), ec);
     if (ec) {
         error = "Could not remove the downloaded source (" + ec.message() + "): close the game and try again.";
         return false;
@@ -1417,7 +1390,7 @@ bool Builder::RemoveBuildFiles(std::string& error) {
         if (ec) error = "Could not remove the build files: " + ec.message();
         return !ec;
     }
-    fs::remove_all(root_ / "source" / "out", ec);  // the build's own output folder
+    fs::remove_all(SourceDir() / "out", ec);  // the build's own output folder
     if (ec) error = "Could not remove the build files: " + ec.message();
     return !ec;
 }

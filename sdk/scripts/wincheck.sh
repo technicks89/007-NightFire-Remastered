@@ -12,7 +12,7 @@ if [ ! -f $M/x86_64-w64-mingw32/include/d3d12.h ]; then
     for d in *.deb; do dpkg -x "$d" root; done) || { echo "cannot fetch mingw-w64 headers"; exit 1; }
 fi
 [ -d build/linux/_deps/imgui-src ] || { echo "run scripts/linux-tools.sh first (imgui sources)"; exit 1; }
-FILES=("$@"); [ ${#FILES[@]} -gt 0 ] || mapfile -t FILES < <(grep -l "windows.h" sdk/runtime/*/*.cpp | sort)
+FILES=("$@"); [ ${#FILES[@]} -gt 0 ] || mapfile -t FILES < <(grep -l "windows.h" "$SDK"/runtime/*/*.cpp | sort)
 rc=0
 for f in "${FILES[@]}"; do
   # mingw's headers leave min/max alone in C++, the Windows SDK's do not: windows.h needs NOMINMAX before it

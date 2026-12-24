@@ -59,11 +59,11 @@ drawing() {
 
 if [ -n "$SMOKE_NEXT_GEN" ]; then
   grep -q 'relaunching into' "$LOG" || fail "no relaunch into the next xbe ($SMOKE_NEXT_NAME)"
-  bash sdk/harness/build.sh -r . -g "$SMOKE_NEXT_GEN" -o .local/harness_next -n "$SMOKE_NEXT_NAME" > .local/smoke_next.out 2>&1 ||
+  bash "$SDK"/harness/build.sh -r . -g "$SMOKE_NEXT_GEN" -o .local/harness_next -n "$SMOKE_NEXT_NAME" > .local/smoke_next.out 2>&1 ||
     fail "the next xbe's harness did not build (.local/smoke_next.out)"
   rm -rf .local/run_next && mkdir -p .local/run_next/1 && cp -r .local/run/1/hdd .local/run_next/1/ ||
     fail "no hard disk to carry over"
-  bash sdk/harness/run.sh -x ".local/harness_next/$SMOKE_NEXT_NAME" -g "${GAME:-assets}" -o .local/run_next \
+  bash "$SDK"/harness/run.sh -x ".local/harness_next/$SMOKE_NEXT_NAME" -g "${GAME:-assets}" -o .local/run_next \
     -t "$SMOKE_NEXT_SECS" -s "$SMOKE_NEXT_PAD" >> .local/smoke_next.out 2>&1
   NEXT_LOG=.local/run_next/1/logs/${GAME_LOG}_001.log
   [ -f "$NEXT_LOG" ] || fail "no log at $NEXT_LOG"

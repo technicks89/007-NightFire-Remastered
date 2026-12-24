@@ -1,6 +1,8 @@
 # 007: Agent Under Fire (original Xbox) - static recompilation
 
-Goal: a native Windows port built with the XboxXBE-Recomp toolkit in `sdk/` (a git submodule of the fork).
+Goal: a native Windows port built with the XboxXBE-Recomp toolkit in `sdk/` (shared by the games here).
+`sdk/` in these notes is the repository's own top folder, `../../sdk` from here, shared by the three games: a change
+to it changes all of them. Commands run in this folder.
 Read `sdk/README.md`, `sdk/harness/README.md`, `LESSONS.md`, `PROGRESS.md` and `FINDINGS.md` at the start of every
 session. LESSONS.md is what the PGR2, EoN, PGR1, Forza and NightFire ports learned; check it before chasing a problem.
 

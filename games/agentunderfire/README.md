@@ -190,7 +190,7 @@ Join the [Discord server](https://discord.gg/PQjkKsdtc) for help getting the gam
 For developers; players should use the launcher above.
 
 
-1. Clone with submodules: `git clone --recurse-submodules -b agentunderfire https://github.com/technicks89/007-NightFire-Remastered`.
+1. Clone: `git clone https://github.com/technicks89/007-NightFire-Remastered`, and go to `games\agentunderfire`.
 2. Extract your disc into `assets` (`default.xbe`, `bond_eng.xbe`, `bond_fre.xbe`, `bond_ger.xbe`, `DRIVING.XBE`, `assets\`, `driving.dat\`).
 3. Install Visual Studio 2022 with C++ desktop development and run `build.bat`. The exes are in `out\build\release`.
    Run `AgentUnderFire.exe`; it starts the others itself.

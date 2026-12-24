@@ -9,6 +9,9 @@ This tool was originally created for porting [Tom Clancy's Splinter Cell: Double
 
 ## Installation
 
+In this repository the games in `games/` share this folder, each including `../../sdk/cmake/XbeRecomp.cmake`. For a
+game in a repository of its own:
+
 - Put this repository in your game repository as `sdk/`. This can be a copy or a submodule.
 - In the game's `CMakeLists.txt`:
    ```cmake

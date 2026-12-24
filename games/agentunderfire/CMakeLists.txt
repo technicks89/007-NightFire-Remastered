@@ -29,21 +29,8 @@ if(WIN32)
     list(TRANSFORM XBE_GAME_CONFIGS APPEND .toml)
 endif()
 
-# the SDK: sdk/ here, two folders up inside the SDK's templates, a checkout beside this repository, else downloaded
-if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/sdk/cmake/XbeRecomp.cmake)
-    set(SDK ${CMAKE_CURRENT_SOURCE_DIR}/sdk)
-elseif(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/XbeRecomp.cmake)
-    set(SDK ${CMAKE_CURRENT_SOURCE_DIR}/../..)
-elseif(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/../XboxXBERecomp/cmake/XbeRecomp.cmake)
-    set(SDK ${CMAKE_CURRENT_SOURCE_DIR}/../XboxXBERecomp)
-elseif(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/../XboxXBE-Recomp/cmake/XbeRecomp.cmake)
-    set(SDK ${CMAKE_CURRENT_SOURCE_DIR}/../XboxXBE-Recomp)
-else()
-    include(FetchContent)
-    FetchContent_Declare(xbe_sdk GIT_REPOSITORY https://github.com/technicks89/XboxXBERecomp.git GIT_TAG main)
-    FetchContent_MakeAvailable(xbe_sdk)
-    set(SDK ${xbe_sdk_SOURCE_DIR})
-endif()
+# the SDK: sdk/ at the top of this repository, shared by the games
+set(SDK ${CMAKE_CURRENT_SOURCE_DIR}/../../sdk)
 include(${SDK}/cmake/XbeRecomp.cmake)
 
 file(GLOB XBE_HOST_SOURCES CONFIGURE_DEPENDS src/*/*.cpp)

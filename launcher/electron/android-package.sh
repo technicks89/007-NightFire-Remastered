@@ -7,6 +7,7 @@ pack=$4
 abi=$5
 bundles=${6:-}  # no source in the install (a prebuilt Windows package): the launcher's source bundles of the game
 short=${7:-game}
+folder=${8:-.}  # the game's folder in the source
 if command -v wslpath >/dev/null 2>&1; then
     [ -z "$repo" ] || repo=$(wslpath -u "$repo")
     [ -z "$bundles" ] || bundles=$(wslpath -u "$bundles")
@@ -23,21 +24,14 @@ export ANDROID_HOME=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}
 if [ -z "$repo" ] && [ -n "$bundles" ]; then
     repo=$HOME/.cache/xbe-android/source/$short
     echo "Checking out the game's source in $repo"
-    if [ -d "$repo/.git" ]; then
-        git -C "$repo" fetch -q --no-recurse-submodules "$bundles/007-NightFire-Remastered.bundle" HEAD && git -C "$repo" -c advice.detachedHead=false checkout -q -f FETCH_HEAD
+    # (one from when the runtime was a clone inside it is made again)
+    if [ -d "$repo/.git" ] && [ ! -e "$repo/sdk/.git" ]; then
+        git -C "$repo" fetch -q "$bundles/007-NightFire-Remastered.bundle" HEAD && git -C "$repo" -c advice.detachedHead=false checkout -q -f FETCH_HEAD
     else
         rm -rf "$repo" && mkdir -p "$(dirname "$repo")"
         git -c advice.detachedHead=false clone -q "$bundles/007-NightFire-Remastered.bundle" "$repo"
     fi
-    sdk_rev=$(git -C "$repo" ls-tree HEAD sdk | awk '{print $3}')
-    if [ ! -d "$repo/sdk/.git" ]; then
-        rm -rf "$repo/sdk"
-        git clone -q -n "$bundles/XboxXBERecomp.bundle" "$repo/sdk"
-    else
-        git -C "$repo/sdk" fetch -q "$bundles/XboxXBERecomp.bundle" HEAD
-    fi
-    git -C "$repo/sdk" -c advice.detachedHead=false checkout -q -f "${sdk_rev:-FETCH_HEAD}"
-    ln -sfn "$assets" "$repo/assets"
+    ln -sfn "$assets" "$repo/$folder/assets"
 fi
 [ -f "$repo/sdk/scripts/android/package.sh" ] || { echo "Rebuild the desktop game to restore its source." >&2; exit 1; }
 # the Android NDK: where Android Studio, a manual install or a distro puts it (the newest one found)
@@ -60,7 +54,7 @@ MSG
     exit 1
 fi
 echo "Using the Android NDK in $ndk"
-args=(-r "$repo" -a "$abi" -o "$output" -s "$assets" -n "$ndk")
+args=(-r "$repo/$folder" -a "$abi" -o "$output" -s "$assets" -n "$ndk")
 if [ -n "$pack" ]; then
     [ -d "$pack" ] || { echo "Make an HD texture pack first, or disable Include HD textures." >&2; exit 1; }
     args+=(-p "$pack")

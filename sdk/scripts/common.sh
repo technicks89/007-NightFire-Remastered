@@ -1,7 +1,9 @@
-# Sourced by the shared scripts: the game repository's root (the folder holding sdk/) becomes the working folder,
+# Sourced by the shared scripts: the game's folder (GAME_ROOT, set by its own scripts/) becomes the working folder,
 # and the game's own values come from its scripts/game.env (defaults below).
 SDK_SCRIPTS=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-cd "$SDK_SCRIPTS/../.."
+SDK=$(cd "$SDK_SCRIPTS/.." && pwd)
+export GAME_ROOT="${GAME_ROOT:-$SDK/..}"   # (without it: a game holding the SDK as its sdk/)
+cd "$GAME_ROOT"
 GAME_XBE=default.xbe          # the xbe in assets/ the build recompiles
 GAME_LOG=game                 # the log's prefix (GameInfo::log): .local/run/1/logs/<GAME_LOG>_001.log headless
 GAME_TARGET=                  # the add_xbe_image target (recompile_<GAME_TARGET>)

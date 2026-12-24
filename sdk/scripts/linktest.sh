@@ -9,7 +9,7 @@ OUT=.local/link
 fail() { echo "LINKTEST FAIL: $*"; exit 1; }
 "$SDK_SCRIPTS/harness.sh" 1 scripts/pad/none.txt > /dev/null 2>&1 || fail "harness did not build"
 rm -rf $OUT
-XNET_TRACE=1 bash sdk/harness/run.sh -x .local/harness/game -g assets -o $OUT -t "$SECS" \
+XNET_TRACE=1 bash "$SDK"/harness/run.sh -x .local/harness/game -g assets -o $OUT -t "$SECS" \
     -s "$LINK_HOST" -s "$LINK_JOIN" > .local/linktest.out 2>&1
 for k in 1 2; do
   L=$(ls $OUT/$k/logs/*.log)

@@ -7,15 +7,13 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['sdk', '.github/workflows/mac.yml']
+    paths: ['sdk/**', '.github/workflows/mac.yml']
 
 jobs:
   runtime:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: true
 
       - name: Packages
         run: brew install ninja molten-vk vulkan-loader vulkan-headers

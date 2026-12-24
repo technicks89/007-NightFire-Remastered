@@ -22,8 +22,9 @@
         "dff80de4f889ef5ee70ac748a0391f2ed220d0e9": "USA"
     },
     "repo": "https://github.com/technicks89/007-NightFire-Remastered.git",
-    "branch": "agentunderfire",
-    "toolchain": "https://raw.githubusercontent.com/technicks89/007-NightFire-Remastered/agentunderfire/launcher/toolchain.json",
+    "folder": "games/agentunderfire",
+    "branch": "main",
+    "toolchain": "https://raw.githubusercontent.com/technicks89/007-NightFire-Remastered/main/games/agentunderfire/launcher/toolchain.json",
     "release_xbes": {
         "dff80de4f889ef5ee70ac748a0391f2ed220d0e9": [
             "default.xbe",

@@ -5,6 +5,11 @@ project(game LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+# x86 builds assume SSE4.2 (NightFire's way: no flag for Apple Silicon or other ARM); a build folder configured when the
+# presets passed it in CMAKE_CXX_FLAGS keeps that
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$" AND NOT CMAKE_CXX_FLAGS MATCHES "-march=")
+    add_compile_options(-march=x86-64-v2)
+endif()
 
 # the release, by assets/default.xbe: the European discs share one code (config/*.toml), the USA disc is another
 # compile (config/usa_*.toml, every address ported; EON_USA picks the hooks' USA addresses, src/common/release.h)
@@ -36,21 +41,8 @@ if(WIN32)
     endif()
 endif()
 
-# the SDK: sdk/ here, two folders up inside the SDK's templates, a checkout beside this repository, else downloaded
-if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/sdk/cmake/XbeRecomp.cmake)
-    set(SDK ${CMAKE_CURRENT_SOURCE_DIR}/sdk)
-elseif(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/XbeRecomp.cmake)
-    set(SDK ${CMAKE_CURRENT_SOURCE_DIR}/../..)
-elseif(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/../XboxXBERecomp/cmake/XbeRecomp.cmake)
-    set(SDK ${CMAKE_CURRENT_SOURCE_DIR}/../XboxXBERecomp)
-elseif(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/../XboxXBE-Recomp/cmake/XbeRecomp.cmake)
-    set(SDK ${CMAKE_CURRENT_SOURCE_DIR}/../XboxXBE-Recomp)
-else()
-    include(FetchContent)
-    FetchContent_Declare(xbe_sdk GIT_REPOSITORY https://github.com/technicks89/XboxXBERecomp.git GIT_TAG main)
-    FetchContent_MakeAvailable(xbe_sdk)
-    set(SDK ${xbe_sdk_SOURCE_DIR})
-endif()
+# the SDK: sdk/ at the top of this repository, shared by the games
+set(SDK ${CMAKE_CURRENT_SOURCE_DIR}/../../sdk)
 include(${SDK}/cmake/XbeRecomp.cmake)
 
 file(GLOB XBE_HOST_SOURCES CONFIGURE_DEPENDS src/*/*.cpp)

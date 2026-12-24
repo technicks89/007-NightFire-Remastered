@@ -16,6 +16,7 @@
         "7e4b8f8a54bacc61a5897ba5245fdd65bddc0752": "NTSC (USA)"
     },
     "repo": "https://github.com/technicks89/007-NightFire-Remastered.git",
+    "folder": "games/nightfire",
     "branch": "main",
-    "toolchain": "https://raw.githubusercontent.com/technicks89/007-NightFire-Remastered/main/launcher/toolchain.json"
+    "toolchain": "https://raw.githubusercontent.com/technicks89/007-NightFire-Remastered/main/games/nightfire/launcher/toolchain.json"
 }
