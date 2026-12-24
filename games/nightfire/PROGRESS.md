@@ -2048,6 +2048,27 @@ is written but not compiled yet. The Windows build stays green after each step.
   XBE_PAD_SCRIPT / XBE_PAD_CMD (harness pad scripts on Windows, off by default) for unattended runs.
 - Next: on-foot levels and HUD/menus compared frame by frame with D3D12; MSAA; launcher packaging of dxcompiler.dll.
 
+### 2026-11-03 - Map export, step 2: Skyrail and Phoenix Base as GLB
+- `tools/map_export/export_map.py <eurocom dir> <map>` writes map.glb, collision.glb, metadata.json,
+  extraction_report.md and textures/ to `generated/private/maps/<map>/`. Formats (from default.xbe): chunk dispatch
+  FUN_000a6820; KXE meshes FUN_000de220 (triangle strips, NORMPACKED3 normals); KXT textures FUN_000ddf90;
+  0x1a placements FUN_000a6550; 0x2e collision BVH FUN_000a63f0 (layout inferred).
+- Skyrail: 155 meshes, 35370 triangles, 102/107 textures, 32329 collision triangles. Phoenix Base: 41 meshes, 8302
+  triangles, 47/51 textures, 8310 collision triangles. Every index in range, group/index counts match, all collision
+  triangles covered by BVH leaves, packed normals agree with the mirrored winding; Blender 5.2 imports all four GLBs.
+- Unverified: marker rotation convention, units (about 1 m), Godot import, comparison with in-game frames.
+- Next: compare against a harness capture of each map; test the Godot import.
+
+### 2026-11-03 - Map export, step 1: the Eurocom archive, EDL and the MP maps' files
+- `tools/map_export/` (offline Python, read-only, output in git-ignored `generated/private/`): the filesys index,
+  CRC32 names, KXC/EDL unpacking (method 1 reversed from FUN_000d3a80: Deflate's LZ77 tables, Eurocom's block headers)
+  and a level file lister/unpacker. All 30 `0700xxxx.bin` levels unpack to their header sizes.
+- The MP map table (file offset 0x16c698) and the English text give Skyrail = 07000024.bin and Phoenix Base =
+  07000026.bin (the other six in tools/map_export/README.md).
+- A level file is a container of hashcode-named sub-files; kind 1 (one per level, Skyrail's 010000fa) is the map,
+  with its texture table and object names. Its geometry format is not decoded: no GLB yet.
+- Next: the kind-1 loader in default.xbe (the kind dispatch, then its vertex/index buffers), then the GLB writer.
+
 ### 2026-10-31 - README: graphics settings compared, ultrawide, the menu, Discord
 
 - Harry's 3440x1440 shots (Alpine level) on one spot: the view drifted between them (up to 73 px) and snow and guards
